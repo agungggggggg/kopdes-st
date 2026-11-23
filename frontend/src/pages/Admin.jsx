@@ -3,6 +3,7 @@ import { useOutletContext } from 'react-router-dom';
 import { api, formatRp } from '../api.js';
 import { useToast } from '../components/Toaster.jsx';
 import Modal from '../components/Modal.jsx';
+import { NODE_ORDER, metaOf, useNodes } from '../nodes.jsx';
 
 const LOW_STOCK_THRESHOLD = 20;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,13 +17,22 @@ const EMPTY_STRIP = {
 export default function Admin() {
   const toast = useToast();
   const ctx = useOutletContext();
+  const { nodes } = useNodes();
   const tab = ctx.admTab;
 
   // --- Katalog produk induk ---
   const [products, setProducts] = useState([]);
   const [prodModalOpen, setProdModalOpen] = useState(false);
   const [prodEditing, setProdEditing] = useState(null); // null = tambah, objek = edit
-  const [formProd, setFormProd] = useState({ barcode: '', kategori: 'Sembako', nama: '', hpp: '', harga_jual: '' });
+  const [formProd, setFormProd] = useState({
+    barcode: '',
+    kategori: 'Sembako',
+    origin: 'Pabrikan',
+    satuan: 'Unit',
+    nama: '',
+    hpp: '',
+    harga_jual: '',
+  });
 
   const loadProducts = useCallback(async () => {
     try {
@@ -34,11 +44,31 @@ export default function Admin() {
   }, [toast]);
 
   const openProdModal = (p = null) => {
+    const maxBarcode = products.reduce((max, item) => {
+      const n = Number(item.barcode);
+      return Number.isInteger(n) && n >= 8991000 && n < 9000000 ? Math.max(max, n) : max;
+    }, 8991008);
     setProdEditing(p);
     setFormProd(
       p
-        ? { barcode: p.barcode, kategori: p.kategori || 'Sembako', nama: p.nama || '', hpp: p.hpp ?? '', harga_jual: p.harga_jual ?? '' }
-        : { barcode: `89910${(products.length + 11).toString().padStart(2, '0')}`, kategori: 'Sembako', nama: '', hpp: '', harga_jual: '' }
+        ? {
+            barcode: p.barcode,
+            kategori: p.kategori || 'Sembako',
+            origin: p.origin || 'Pabrikan',
+            satuan: p.satuan || 'Unit',
+            nama: p.nama || '',
+            hpp: p.hpp ?? '',
+            harga_jual: p.harga_jual ?? '',
+          }
+        : {
+            barcode: String(maxBarcode + 1),
+            kategori: 'Sembako',
+            origin: 'Pabrikan',
+            satuan: 'Unit',
+            nama: '',
+            hpp: '',
+            harga_jual: '',
+          }
     );
     setProdModalOpen(true);
   };
@@ -48,6 +78,8 @@ export default function Admin() {
     const body = {
       nama: formProd.nama.trim(),
       kategori: formProd.kategori,
+      origin: formProd.origin,
+      satuan: formProd.satuan.trim() || 'Unit',
       hpp: Number(formProd.hpp || 0),
       harga_jual: Number(formProd.harga_jual || 0),
     };
@@ -58,17 +90,13 @@ export default function Admin() {
       } else {
         await api.post('/api/admin/products', {
           barcode: formProd.barcode.trim(),
-          nama: formProd.nama.trim(),
-          kategori: formProd.kategori,
-          origin: formProd.kategori === 'UMKM Desa' ? 'UMKM Desa' : 'Pabrikan',
-          satuan: 'Unit',
-          hpp: Number(formProd.hpp || 0),
-          harga_jual: Number(formProd.harga_jual || 0),
+          ...body,
         });
         toast('Produk baru direplikasi ke 5 wilayah DIY (stok awal: NODE-1 100, gerai 20)!', 'success');
       }
       setProdModalOpen(false);
       loadProducts();
+      loadOutbox();
     } catch (err) {
       toast(err?.message || 'Simpan produk gagal.', 'error');
     }
@@ -79,13 +107,16 @@ export default function Admin() {
       await api.del(`/api/admin/products/${barcode}`);
       toast('Produk dihapus dari katalog induk.', 'info');
       loadProducts();
+      loadOutbox();
     } catch (err) {
       toast(err?.message || 'Hapus produk gagal.', 'error');
     }
   };
 
-  // --- Broadcast harga ---
+  // --- Broadcast harga & monitor outbox ---
   const [broadcasts, setBroadcasts] = useState([]);
+  const [outbox, setOutbox] = useState({ stats: { new_count: 0, sent_count: 0, worker: null }, items: [] });
+  const [priceDrafts, setPriceDrafts] = useState({});
   const broadcastBusy = useRef(false);
 
   const loadBroadcasts = useCallback(async () => {
@@ -97,11 +128,28 @@ export default function Admin() {
     }
   }, []);
 
-  const broadcastOne = async (p) => {
+  const loadOutbox = useCallback(async () => {
     try {
-      await api.post('/api/admin/broadcast', { barcode: p.barcode, harga_jual: Number(p.harga_jual) });
-      toast(`Harga ${p.nama} (${formatRp(p.harga_jual)}) di-broadcast ke outbox 5 node.`, 'success');
+      const data = await api.get('/api/admin/outbox');
+      if (data && typeof data === 'object') {
+        setOutbox({
+          stats: data.stats || { new_count: 0, sent_count: 0, worker: null },
+          items: Array.isArray(data.items) ? data.items : [],
+        });
+      }
+    } catch {
+      /* pertahankan snapshot outbox terakhir */
+    }
+  }, []);
+
+  const broadcastOne = async (p) => {
+    const hargaBaru = Number(priceDrafts[p.barcode] ?? p.harga_jual);
+    try {
+      await api.post('/api/admin/broadcast', { barcode: p.barcode, harga_jual: hargaBaru });
+      toast(`Harga ${p.nama} (${formatRp(hargaBaru)}) di-broadcast ke outbox 5 node.`, 'success');
+      loadProducts();
       loadBroadcasts();
+      loadOutbox();
     } catch (err) {
       toast(err?.message || 'Broadcast harga gagal.', 'error');
     }
@@ -113,15 +161,19 @@ export default function Admin() {
     let ok = 0;
     try {
       for (const p of products) {
+        const hargaBaru = Number(priceDrafts[p.barcode] ?? p.harga_jual);
         try {
-          await api.post('/api/admin/broadcast', { barcode: p.barcode, harga_jual: Number(p.harga_jual) });
+          await api.post('/api/admin/broadcast', { barcode: p.barcode, harga_jual: hargaBaru });
           ok += 1;
         } catch {
           /* lanjut produk berikutnya */
         }
       }
-      toast(`Broadcast selesai: ${ok}/${products.length} katalog harga dikirim ke 5/5 mesin kasir.`, 'success');
+      const totalN = nodes.length || 5;
+      toast(`Broadcast selesai: ${ok}/${products.length} katalog harga dikirim ke outbox ${totalN} node.`, 'success');
+      loadProducts();
       loadBroadcasts();
+      loadOutbox();
     } finally {
       broadcastBusy.current = false;
     }
@@ -163,7 +215,7 @@ export default function Admin() {
     }
   }, []);
 
-  const run2pc = async (src, dst, barcode, qty, scenario) => {
+  const run2pc = async (src, dst, barcode, qty, scenario, mutasiRequestId = null) => {
     if (pcRunning) return;
     if (src === dst) {
       toast('Simpul pengirim dan penerima tidak boleh sama.', 'error');
@@ -185,6 +237,7 @@ export default function Admin() {
         barcode,
         qty: Number(qty),
         simulate_timeout: scenario === 'timeout',
+        ...(mutasiRequestId ? { mutasi_request_id: mutasiRequestId } : {}),
       });
       const phases = Array.isArray(res?.phases) ? res.phases : [];
       const aborted = res?.status === 'ABORTED';
@@ -194,15 +247,22 @@ export default function Admin() {
         const cls = ph.fase === 'PREPARE' ? 'text-amber-300' : aborted ? 'text-red-400' : 'text-emerald-400';
         appendConsole(`[Phase: ${ph.fase}] ${ph.detail}`, cls);
         const state = aborted && ph.fase !== 'PREPARE' ? 'fail' : 'ok';
-        setPcStrip((s) => ({ ...s, [idx]: { state, val: ph.detail } }));
+        const shortVal = ph.fase === 'PREPARE'
+          ? `Kunci ${src} & ${dst}`
+          : ph.fase === 'VOTE'
+            ? (aborted ? 'VOTE_ABORT' : 'VOTE_COMMIT 2/2')
+            : (aborted ? 'GLOBAL_ABORT' : 'GLOBAL_COMMIT');
+        setPcStrip((s) => ({ ...s, [idx]: { state, val: shortVal } }));
         await sleep(550);
       }
       if (aborted) {
-        setPcStrip((s) => ({ ...s, 3: { state: 'fail', val: s[3].val || 'GLOBAL_ABORT' } }));
+        setPcStrip((s) => ({ ...s, 3: { state: 'fail', val: 'GLOBAL_ABORT' } }));
         appendConsole('Rollback otomatis: kunci stok pengirim dilepas, kedua simpul kembali ke keadaan semula.', 'text-amber-300');
         toast('2PC ROLLBACK — tidak ada stok yang berpindah.', 'warning');
       } else {
-        appendConsole(`[Phase 2: GLOBAL_COMMIT] Stok ${src} (-${qty}) & Stok ${dst} (+${qty}) → Status: 100% SUKSES`, 'text-emerald-400');
+        if (!phases.some((p) => p.fase === 'DECISION')) {
+          appendConsole(`[Phase 2: GLOBAL_COMMIT] Stok ${src} (-${qty}) & Stok ${dst} (+${qty}) → Status: 100% SUKSES`, 'text-emerald-400');
+        }
         toast(`Mutasi 2PC ${qty} unit (${src} → ${dst}) berhasil!`, 'success');
       }
       loadMutQueue();
@@ -222,9 +282,10 @@ export default function Admin() {
 
   // --- Inbound PO ---
   const [inboundHistory, setInboundHistory] = useState([]);
+  const [suppliers, setSuppliers] = useState([]);
   const [poNo, setPoNo] = useState('PO-202611-012');
   const [poSj, setPoSj] = useState('SJ-882041');
-  const [poSupplier, setPoSupplier] = useState('Bulog Divre DIY');
+  const [poSupplier, setPoSupplier] = useState('1');
   const [poProd, setPoProd] = useState('');
   const [poTotal, setPoTotal] = useState(100);
   const [poBad, setPoBad] = useState(2);
@@ -232,8 +293,16 @@ export default function Admin() {
 
   const loadInbound = useCallback(async () => {
     try {
-      const data = await api.get('/api/admin/inbound');
-      setInboundHistory(Array.isArray(data) ? data : []);
+      const [hist, sups] = await Promise.all([
+        api.get('/api/admin/inbound'),
+        api.get('/api/admin/suppliers'),
+      ]);
+      setInboundHistory(Array.isArray(hist) ? hist : []);
+      const supList = Array.isArray(sups) ? sups : [];
+      setSuppliers(supList);
+      if (supList.length > 0) {
+        setPoSupplier((prev) => (supList.some((s) => String(s.id) === String(prev)) ? prev : String(supList[0].id)));
+      }
     } catch {
       setInboundHistory([]);
     }
@@ -245,7 +314,7 @@ export default function Admin() {
       await api.post('/api/admin/inbound', {
         no_po: poNo.trim(),
         no_sj: poSj.trim(),
-        supplier_id: poSupplier.trim(),
+        supplier_id: Number(poSupplier) || poSupplier,
         barcode: poProd,
         total_datang: Number(poTotal || 0),
         rusak: Number(poBad || 0),
@@ -268,6 +337,7 @@ export default function Admin() {
     if (tab === 'broadcast') {
       loadProducts();
       loadBroadcasts();
+      loadOutbox();
     }
     if (tab === 'matriks') loadMatrix();
     if (tab === 'mutasi2pc') {
@@ -284,10 +354,22 @@ export default function Admin() {
   useEffect(() => {
     setPcProd((prev) => prev || (products[0]?.barcode || ''));
     setPoProd((prev) => prev || (products[0]?.barcode || ''));
+    setPriceDrafts(() => {
+      const next = {};
+      products.forEach((p) => {
+        next[p.barcode] = p.harga_jual;
+      });
+      return next;
+    });
   }, [products]);
 
   const stripCls = (st) =>
     `p-3 rounded-xl border text-xs ${st === 'active' ? 'border-brand-red bg-brand-soft/60' : st === 'ok' ? 'border-emerald-200 bg-emerald-50' : st === 'fail' ? 'border-red-200 bg-brand-soft' : 'border-slate-200 bg-white'}`;
+
+  const totalNodes = nodes.length || 5;
+  const onlineCount = nodes.length ? nodes.filter((n) => n.online !== false).length : totalNodes;
+  const workerStats = outbox?.stats?.worker || null;
+  const backoffEntries = Object.entries(workerStats?.backoff || {});
 
   return (
     <section id="view-admin-gudang" className="space-y-6 fade-in">
@@ -318,7 +400,11 @@ export default function Admin() {
                 <tr key={p.barcode} className="hover:bg-slate-50">
                   <td className="py-3 px-4 font-mono font-bold text-slate-700">{p.barcode}</td>
                   <td className="py-3 px-4 font-bold text-slate-900">
-                    {p.nama} <span className="text-[11px] font-normal text-slate-400">({p.kategori})</span>
+                    {p.nama}{' '}
+                    <span className="text-[11px] font-normal text-slate-400">({p.kategori} · {p.satuan})</span>
+                    <span className={`ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${p.origin === 'UMKM Desa' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                      {p.origin}
+                    </span>
                   </td>
                   <td className="py-3 px-4 text-right font-mono text-slate-600">{formatRp(p.hpp)}</td>
                   <td className="py-3 px-4 text-right font-mono font-extrabold text-brand-red">{formatRp(p.harga_jual)}</td>
@@ -350,7 +436,7 @@ export default function Admin() {
             <p className="text-xs text-slate-500">Distribusi harga baru langsung ke seluruh terminal POS tanpa henti layanan.</p>
           </div>
           <button type="button" onClick={broadcastAll} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
-            Broadcast Semua Harga (5/5 Node)
+            Broadcast Semua Harga ({onlineCount}/{totalNodes} Node Online)
           </button>
         </div>
         <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
@@ -365,24 +451,51 @@ export default function Admin() {
               </tr>
             </thead>
             <tbody id="table-adm-broadcast" className="divide-y divide-slate-100">
-              {products.map((p) => (
-                <tr key={p.barcode}>
-                  <td className="py-3 px-4 font-mono font-bold">{p.barcode}</td>
-                  <td className="py-3 px-4 font-bold text-slate-900">{p.nama}</td>
-                  <td className="py-3 px-4 text-right font-mono font-extrabold text-brand-red">{formatRp(p.harga_jual)}</td>
-                  <td className="py-3 px-4 text-center">
-                    <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold">5/5 Node Tersinkron</span>
-                  </td>
-                  <td className="py-3 px-4 text-right space-x-1">
-                    <button type="button" onClick={() => broadcastOne(p)} className="px-3 py-1 rounded-lg bg-brand-red text-white text-xs font-bold">
-                      Broadcast
-                    </button>
-                    <button type="button" onClick={() => openProdModal(p)} className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100">
-                      Ubah Harga
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {products.map((p) => {
+                const pendingNodes = new Set(
+                  (outbox.items || [])
+                    .filter((ev) => ev.status === 'NEW' && String(ev.agregat_id) === String(p.barcode))
+                    .map((ev) => ev.cabang_kode)
+                    .filter(Boolean)
+                );
+                const pendingCount = pendingNodes.size;
+                let badgeCls = 'bg-emerald-50 text-emerald-700';
+                let badgeText = `${totalNodes}/${totalNodes} Node Tersinkron`;
+                if (pendingCount > 0) {
+                  badgeCls = 'bg-amber-100 text-amber-900';
+                  badgeText = `${Math.max(1, totalNodes - pendingCount)}/${totalNodes} Tersinkron (${pendingCount} Pending)`;
+                } else if (onlineCount < totalNodes) {
+                  badgeCls = 'bg-amber-100 text-amber-900';
+                  badgeText = `${onlineCount}/${totalNodes} Node Online`;
+                }
+                return (
+                  <tr key={p.barcode}>
+                    <td className="py-3 px-4 font-mono font-bold">{p.barcode}</td>
+                    <td className="py-3 px-4 font-bold text-slate-900">{p.nama}</td>
+                    <td className="py-3 px-4 text-right">
+                      <input
+                        type="number"
+                        min="0"
+                        value={priceDrafts[p.barcode] ?? p.harga_jual}
+                        onChange={(e) => setPriceDrafts((d) => ({ ...d, [p.barcode]: e.target.value }))}
+                        aria-label={`Harga jual ${p.nama}`}
+                        className="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-right font-mono font-extrabold text-brand-red focus:outline-none focus:border-brand-red"
+                      />
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${badgeCls}`}>{badgeText}</span>
+                    </td>
+                    <td className="py-3 px-4 text-right space-x-1">
+                      <button type="button" onClick={() => broadcastOne(p)} className="px-3 py-1 rounded-lg bg-brand-red text-white text-xs font-bold">
+                        Broadcast
+                      </button>
+                      <button type="button" onClick={() => openProdModal(p)} className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100">
+                        Ubah Harga
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -399,10 +512,59 @@ export default function Admin() {
                     {b.nama || ''}
                   </p>
                   <p className="font-mono text-[11px] text-slate-500">
-                    Harga baru: {formatRp(b.harga_jual ?? b.harga_baru ?? 0)} {b.waktu ? `• ${b.waktu}` : ''}
+                    {formatRp(b.harga_lama ?? 0)} &rarr; {formatRp(b.harga_baru ?? b.harga_jual ?? 0)} {b.waktu ? `• ${b.waktu}` : ''}
                   </p>
                 </div>
                 <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono text-[10px] font-bold">OUTBOX 5 NODE</span>
+              </div>
+            ))}
+          </div>
+        </div>
+        {/* Monitor Transactional Outbox & Worker Daemon */}
+        <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-extrabold text-slate-900">Monitor Transactional Outbox &amp; Worker Daemon</h3>
+              <p className="text-[11px] text-slate-500">
+                Antrean replikasi asinkron antar database fisik (<code>outbox_sync</code>).
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+              <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">NEW: {outbox?.stats?.new_count ?? 0}</span>
+              <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">SENT: {outbox?.stats?.sent_count ?? 0}</span>
+              <span className={`px-2.5 py-1 rounded-lg font-bold ${workerStats?.active ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'}`}>
+                Worker: {workerStats?.active ? `Aktif · Poll ${Math.round((workerStats.poll_ms || 5000) / 1000)}d` : 'Nonaktif'}
+              </span>
+              <button
+                type="button"
+                onClick={loadOutbox}
+                className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-sans font-bold text-slate-700"
+              >
+                Refresh Outbox
+              </button>
+            </div>
+          </div>
+          {backoffEntries.length > 0 && (
+            <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-mono text-amber-900 flex flex-wrap gap-3">
+              {backoffEntries.map(([nk, info]) => (
+                <span key={nk}>
+                  {nk}: percobaan #{info.attempts}, retry {Math.ceil((info.next_retry_in_ms || 0) / 1000)}d
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="space-y-1.5">
+            {outbox.items.length === 0 && <p className="text-xs text-slate-400">Belum ada event outbox.</p>}
+            {outbox.items.slice(0, 8).map((ev) => (
+              <div key={ev.id} className="px-3 py-2 rounded-xl border border-slate-200 bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="font-bold text-slate-800">{ev.agregat}</span>
+                  <span className="text-slate-500">{ev.agregat_id}</span>
+                  <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px] font-bold">{ev.cabang_kode || 'ALL'}</span>
+                </div>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${ev.status === 'SENT' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+                  {ev.status}
+                </span>
               </div>
             ))}
           </div>
@@ -466,17 +628,21 @@ export default function Admin() {
             <div className="space-y-1">
               <label className="font-bold text-slate-700">Simpul Pengirim</label>
               <select id="adm-2pc-src" value={pcSrc} onChange={(e) => setPcSrc(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                <option value="NODE-1">NODE-1 (Pusat YK)</option>
-                <option value="NODE-3">NODE-3 (Bantul)</option>
+                {NODE_ORDER.map((n) => (
+                  <option key={n} value={n}>
+                    {n} ({metaOf(n).region})
+                  </option>
+                ))}
               </select>
             </div>
             <div className="space-y-1">
               <label className="font-bold text-slate-700">Simpul Penerima</label>
               <select id="adm-2pc-dst" value={pcDst} onChange={(e) => setPcDst(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                <option value="NODE-2">NODE-2 (Sleman)</option>
-                <option value="NODE-3">NODE-3 (Bantul)</option>
-                <option value="NODE-4">NODE-4 (Kulon Progo)</option>
-                <option value="NODE-5">NODE-5 (Gunungkidul)</option>
+                {NODE_ORDER.map((n) => (
+                  <option key={n} value={n}>
+                    {n} ({metaOf(n).region})
+                  </option>
+                ))}
               </select>
             </div>
           </div>
@@ -545,7 +711,7 @@ export default function Admin() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => run2pc(m.src_node, m.dst_node, m.barcode, m.qty, 'normal')}
+                    onClick={() => run2pc(m.src_node, m.dst_node, m.barcode, m.qty, 'normal', m.id)}
                     className="px-3 py-1.5 rounded-lg bg-brand-red text-white text-xs font-bold"
                   >
                     Eksekusi 2PC
@@ -573,7 +739,17 @@ export default function Admin() {
           </div>
           <div className="space-y-1">
             <label className="font-bold text-slate-700">Nama Supplier / Pabrik</label>
-            <input type="text" id="po-supplier" value={poSupplier} onChange={(e) => setPoSupplier(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300" />
+            <select id="po-supplier" value={poSupplier} onChange={(e) => setPoSupplier(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+              {suppliers.length === 0 ? (
+                <option value="1">PT Sembako Nusantara</option>
+              ) : (
+                suppliers.map((s) => (
+                  <option key={s.id} value={String(s.id)}>
+                    {s.nama}
+                  </option>
+                ))
+              )}
+            </select>
           </div>
           <div className="space-y-1">
             <label className="font-bold text-slate-700">Produk Diterima</label>
@@ -620,7 +796,7 @@ export default function Admin() {
                     <span className="text-emerald-700">+{good} Stok Pusat</span>
                   </div>
                   <p className="text-slate-700 font-semibold">
-                    {po.nama || po.barcode} ({po.supplier || po.supplier_id})
+                    {po.nama || po.barcode} ({po.supplier_nama || po.supplier || po.supplier_id})
                   </p>
                   <p className="text-[11px] text-slate-500">
                     Datang: {total} | Lolos Uji: {good} | Rusak/Retur: {bad}
@@ -673,6 +849,32 @@ export default function Admin() {
               onChange={(e) => setFormProd({ ...formProd, nama: e.target.value })}
               className="w-full px-3 py-2 rounded-xl border border-slate-300"
             />
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Origin Produk</label>
+              <select
+                id="aprod-origin"
+                value={formProd.origin}
+                onChange={(e) => setFormProd({ ...formProd, origin: e.target.value })}
+                className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white"
+              >
+                <option value="Pabrikan">Pabrikan</option>
+                <option value="UMKM Desa">UMKM Desa</option>
+              </select>
+            </div>
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Satuan</label>
+              <input
+                type="text"
+                id="aprod-satuan"
+                required
+                value={formProd.satuan}
+                onChange={(e) => setFormProd({ ...formProd, satuan: e.target.value })}
+                placeholder="Karung / Kg / Box / Unit"
+                className="w-full px-3 py-2 rounded-xl border border-slate-300"
+              />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1">

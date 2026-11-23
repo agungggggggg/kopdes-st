@@ -8,7 +8,7 @@
 //   GET /api/manajer/report.html  -> laporan RAT siap print (Ctrl+P -> PDF)
 // =====================================================================
 const express = require('express');
-const { query } = require('../config/db');
+const { query, queryOne } = require('../config/db');
 const { requireRole } = require('../middleware/auth');
 
 const router = express.Router();
@@ -51,26 +51,67 @@ async function komposisi() {
 router.get('/manajer/kpi', async (req, res) => {
   const perNode = await omzetPerNode();
   const totalDiy = perNode.reduce((a, r) => a + Number(r.omzet || 0), 0);
+  const trxSummary = await queryOne(
+    `SELECT COALESCE(SUM(CASE WHEN status = 'VALID' THEN 1 ELSE 0 END), 0) AS valid_count,
+            COALESCE(SUM(CASE WHEN status = 'VOIDED' THEN 1 ELSE 0 END), 0) AS void_count,
+            COALESCE(SUM(CASE WHEN is_synced = 0 THEN 1 ELSE 0 END), 0) AS pending_sync
+       FROM transaksi_pos`
+  );
+  const outboxRows = await query('SELECT status, COUNT(*) AS cnt FROM outbox_sync GROUP BY status');
+  let outboxNew = 0;
+  let outboxSent = 0;
+  for (const r of outboxRows) {
+    if (r.status === 'NEW') outboxNew = Number(r.cnt || 0);
+    if (r.status === 'SENT') outboxSent = Number(r.cnt || 0);
+  }
+  const totalTransaksi = Number(trxSummary?.valid_count || 0);
   res.json({
     total_diy: totalDiy,
     per_node: perNode.map(r => ({ node_kode: r.node_kode, region: r.region, omzet: Number(r.omzet || 0) })),
+    total_transaksi: totalTransaksi,
+    void_count: Number(trxSummary?.void_count || 0),
+    avg_basket: totalTransaksi > 0 ? Math.round(totalDiy / totalTransaksi) : 0,
+    pending_sync: Number(trxSummary?.pending_sync || 0),
+    outbox_new: outboxNew,
+    outbox_sent: outboxSent,
   });
 });
 
-// GET /api/manajer/hourly - bucket 09:00 s.d. 16:00 hari ini (transaksi VALID)
+// GET /api/manajer/hourly - tepat 8 bucket hari ini (jam 09:00-16:00 default, atau 24 jam jika ada transaksi pagi/malam)
 router.get('/manajer/hourly', async (req, res) => {
   const rows = await query(
     `SELECT HOUR(waktu) AS jam, COALESCE(SUM(bersih), 0) AS omzet
        FROM transaksi_pos
-      WHERE status = 'VALID' AND DATE(waktu) = CURDATE() AND HOUR(waktu) BETWEEN 9 AND 16
+      WHERE status = 'VALID' AND DATE(waktu) = CURDATE()
       GROUP BY HOUR(waktu)`
   );
-  const map = new Map(rows.map(r => [Number(r.jam), Number(r.omzet || 0)]));
-  const buckets = [];
-  for (let h = 9; h <= 16; h++) {
+  const map = new Map(rows.map((r) => [Number(r.jam), Number(r.omzet || 0)]));
+  let hasEarly = false;
+  let hasLate = false;
+  for (const [h, omzet] of map.entries()) {
+    if (omzet > 0 && h < 9) hasEarly = true;
+    if (omzet > 0 && h > 16) hasLate = true;
+  }
+
+  if (!hasEarly && !hasLate) {
+    const buckets = [];
+    for (let h = 9; h <= 16; h++) {
+      buckets.push({ jam: `${String(h).padStart(2, '0')}:00`, omzet: map.get(h) || 0 });
+    }
+    return res.json(buckets);
+  }
+
+  let earlySum = 0;
+  for (let h = 0; h <= 9; h++) earlySum += map.get(h) || 0;
+  let lateSum = 0;
+  for (let h = 16; h <= 23; h++) lateSum += map.get(h) || 0;
+
+  const buckets = [{ jam: '<10:00', omzet: earlySum }];
+  for (let h = 10; h <= 15; h++) {
     buckets.push({ jam: `${String(h).padStart(2, '0')}:00`, omzet: map.get(h) || 0 });
   }
-  res.json(buckets);
+  buckets.push({ jam: '16:00+', omzet: lateSum });
+  return res.json(buckets);
 });
 
 // GET /api/manajer/composition

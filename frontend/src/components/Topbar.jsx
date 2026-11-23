@@ -26,25 +26,46 @@ export default function Topbar({ route, terminalLabel, pageTitle, isOnline, pend
         </div>
       </div>
       <div id="heartbeat-control-box" className="flex items-center gap-2">
-        {isOnline ? (
-          <>
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
-              <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-              <span>ONLINE</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => onToggleOnline(false)}
-              className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-amber-50 text-xs font-bold text-slate-700 transition-colors"
-            >
-              Simulasi Offline
-            </button>
-          </>
+        {route === '/pos' || route === '/supervisor' ? (
+          isOnline ? (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+                <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+                <span>ONLINE</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onToggleOnline(false)}
+                className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-amber-50 text-xs font-bold text-slate-700 transition-colors"
+              >
+                Simulasi Offline
+              </button>
+            </>
+          ) : (
+            <>
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-bold text-amber-950">
+                <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
+                <span>{route === '/pos' ? `OFFLINE (${pending} Antrean)` : 'OFFLINE'}</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => onToggleOnline(true)}
+                className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
+              >
+                Hubungkan
+              </button>
+            </>
+          )
+        ) : isOnline ? (
+          <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>MASTER HUB ONLINE</span>
+          </span>
         ) : (
           <>
             <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-bold text-amber-950">
               <span className="w-2 h-2 rounded-full bg-amber-500 animate-ping"></span>
-              <span>OFFLINE ({pending} Antrean)</span>
+              <span>MASTER HUB OFFLINE</span>
             </span>
             <button
               type="button"

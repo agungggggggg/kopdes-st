@@ -9,7 +9,9 @@
 // =====================================================================
 const express = require('express');
 const bcrypt = require('bcryptjs');
-const { query, queryOne, withTransaction, logAudit, getKaryawan } = require('../config/db');
+const {
+  query, queryOne, withTransaction, logAudit, getKaryawan, isDistributedMode, getNodePool,
+} = require('../config/db');
 const HttpError = require('../middleware/httpError');
 const { requireRole } = require('../middleware/auth');
 
@@ -74,40 +76,89 @@ router.post('/void-requests/:id/approve', requireRole('SUPERVISOR'), async (req,
     if (!tx) throw new HttpError(404, 'Transaksi tidak ditemukan');
     if (tx.status !== 'VALID') throw new HttpError(409, `Transaksi berstatus ${tx.status}`);
 
-    await conn.query(
-      "UPDATE void_request SET status = 'APPROVED', approved_by = ?, approved_at = NOW() WHERE id = ?",
-      [spv.kode, id]
-    );
-    await conn.query("UPDATE transaksi_pos SET status = 'VOIDED' WHERE no_struk = ?", [vr.no_struk]);
-
-    // Kembalikan stok per item transaksi (kunci baris stok dulu, lalu tambah)
     const [items] = await conn.query('SELECT barcode, qty FROM detail_transaksi WHERE no_struk = ?', [vr.no_struk]);
     items.sort((a, b) => (a.barcode < b.barcode ? -1 : 1));
-    for (const it of items) {
-      const [sRows] = await conn.query(
-        'SELECT qty FROM stok_cabang WHERE cabang_kode = ? AND barcode = ? FOR UPDATE',
-        [tx.cabang_kode, it.barcode]
-      );
-      if (sRows.length) {
-        await conn.query(
-          'UPDATE stok_cabang SET qty = qty + ? WHERE cabang_kode = ? AND barcode = ?',
-          [it.qty, tx.cabang_kode, it.barcode]
-        );
-      } else {
-        await conn.query(
-          'INSERT INTO stok_cabang (cabang_kode, barcode, qty) VALUES (?,?,?)',
-          [tx.cabang_kode, it.barcode, it.qty]
-        );
-      }
-    }
 
-    await logAudit(conn, {
-      aktorKode: spv.kode,
-      aktorNama: spv.nama,
-      tipe: 'VOID_APPROVE',
-      detail: `Void ${vr.no_struk} disetujui (Rp ${vr.nominal}); stok dikembalikan di ${tx.cabang_kode}`,
-      node: tx.cabang_kode,
-    });
+    const restoreStokOnConn = async (targetConn) => {
+      for (const it of items) {
+        const [sRows] = await targetConn.query(
+          'SELECT qty FROM stok_cabang WHERE cabang_kode = ? AND barcode = ? FOR UPDATE',
+          [tx.cabang_kode, it.barcode]
+        );
+        if (sRows.length) {
+          await targetConn.query(
+            'UPDATE stok_cabang SET qty = qty + ? WHERE cabang_kode = ? AND barcode = ?',
+            [it.qty, tx.cabang_kode, it.barcode]
+          );
+        } else {
+          await targetConn.query(
+            'INSERT INTO stok_cabang (cabang_kode, barcode, qty) VALUES (?,?,?)',
+            [tx.cabang_kode, it.barcode, it.qty]
+          );
+        }
+      }
+    };
+
+    const splitEdge = isDistributedMode() && tx.cabang_kode !== 'NODE-1';
+    let edgeConn = null;
+    let edgeCommitted = false;
+    try {
+      if (splitEdge) {
+        try {
+          edgeConn = await getNodePool(tx.cabang_kode).getConnection();
+        } catch {
+          throw new HttpError(503, `Database gerai ${tx.cabang_kode} sedang tidak dapat dijangkau; approval void ditunda`);
+        }
+        await edgeConn.beginTransaction();
+        await edgeConn.query("UPDATE transaksi_pos SET status = 'VOIDED' WHERE no_struk = ?", [vr.no_struk]);
+        await restoreStokOnConn(edgeConn);
+        await edgeConn.commit();
+        edgeCommitted = true;
+      } else {
+        await restoreStokOnConn(conn);
+      }
+
+      await conn.query(
+        "UPDATE void_request SET status = 'APPROVED', approved_by = ?, approved_at = NOW() WHERE id = ?",
+        [spv.kode, id]
+      );
+      await conn.query("UPDATE transaksi_pos SET status = 'VOIDED' WHERE no_struk = ?", [vr.no_struk]);
+
+      await logAudit(conn, {
+        aktorKode: spv.kode,
+        aktorNama: spv.nama,
+        tipe: 'VOID_APPROVE',
+        detail: `Void ${vr.no_struk} disetujui (Rp ${vr.nominal}); stok dikembalikan di ${tx.cabang_kode}`,
+        node: tx.cabang_kode,
+      });
+    } catch (err) {
+      if (edgeConn && !edgeCommitted) {
+        try { await edgeConn.rollback(); } catch { /* abaikan */ }
+      }
+      if (splitEdge && edgeCommitted) {
+        try {
+          const compConn = await getNodePool(tx.cabang_kode).getConnection();
+          try {
+            await compConn.beginTransaction();
+            await compConn.query("UPDATE transaksi_pos SET status = 'VALID' WHERE no_struk = ?", [vr.no_struk]);
+            for (const it of items) {
+              await compConn.query(
+                'UPDATE stok_cabang SET qty = GREATEST(0, qty - ?) WHERE cabang_kode = ? AND barcode = ?',
+                [it.qty, tx.cabang_kode, it.barcode]
+              );
+            }
+            await compConn.commit();
+          } finally {
+            compConn.release();
+          }
+        } catch (ce) {
+          console.error(`[void:${tx.cabang_kode}] kompensasi gagal:`, ce.message);
+        }
+      }
+      throw err;
+    } finally {
+      if (edgeConn) edgeConn.release();
+    }
   });
 
   res.json({ ok: true, status: 'APPROVED' });
@@ -123,7 +174,7 @@ router.get('/mutasi-requests', async (req, res) => {
     params.push(status);
   }
   const rows = await query(
-    `SELECT id, src_node, dst_node, barcode, nama, qty, note, waktu
+    `SELECT id, src_node, dst_node, barcode, nama, qty, note, status, waktu
        FROM mutasi_request ${where}
       ORDER BY waktu DESC, id DESC
       LIMIT 100`,
@@ -166,24 +217,77 @@ router.post('/mutasi-requests', requireRole('SUPERVISOR'), async (req, res) => {
   res.status(201).json({ ok: true, id, status: 'PENDING' });
 });
 
-// GET /api/eod?node_kode= - agregasi metode hari ini (DATE(waktu)=CURDATE()),
-// hanya transaksi VALID: sys_cash = TUNAI, sys_qris = QRIS.
-router.get('/eod', async (req, res) => {
-  const node = req.query.node_kode ? String(req.query.node_kode) : null;
+// Helper hitung rekap EOD hari ini untuk suatu node (atau semua node)
+async function fetchEodSummary(node) {
   const params = [];
-  let where = "WHERE status = 'VALID' AND DATE(waktu) = CURDATE()";
+  let where = 'WHERE DATE(waktu) = CURDATE()';
   if (node) {
     where += ' AND cabang_kode = ?';
     params.push(node);
   }
   const row = await queryOne(
-    `SELECT COALESCE(SUM(bersih), 0) AS sys_total,
-            COALESCE(SUM(CASE WHEN metode = 'TUNAI' THEN bersih ELSE 0 END), 0) AS sys_cash,
-            COALESCE(SUM(CASE WHEN metode = 'QRIS'  THEN bersih ELSE 0 END), 0) AS sys_qris
+    `SELECT COALESCE(SUM(CASE WHEN status = 'VALID' THEN bersih ELSE 0 END), 0) AS sys_total,
+            COALESCE(SUM(CASE WHEN status = 'VALID' AND metode = 'TUNAI' THEN bersih ELSE 0 END), 0) AS sys_cash,
+            COALESCE(SUM(CASE WHEN status = 'VALID' AND metode = 'QRIS'  THEN bersih ELSE 0 END), 0) AS sys_qris,
+            COALESCE(SUM(CASE WHEN status = 'VALID' THEN 1 ELSE 0 END), 0) AS valid_count,
+            COALESCE(SUM(CASE WHEN status = 'VOIDED' THEN 1 ELSE 0 END), 0) AS void_count,
+            COALESCE(SUM(CASE WHEN status = 'VALID' THEN diskon ELSE 0 END), 0) AS total_diskon,
+            COALESCE(SUM(CASE WHEN status = 'VALID' THEN kotor ELSE 0 END), 0) AS total_kotor
        FROM transaksi_pos ${where}`,
     params
   );
-  res.json({ sys_total: row.sys_total, sys_cash: row.sys_cash, sys_qris: row.sys_qris });
+  return {
+    sys_total: Number(row?.sys_total || 0),
+    sys_cash: Number(row?.sys_cash || 0),
+    sys_qris: Number(row?.sys_qris || 0),
+    valid_count: Number(row?.valid_count || 0),
+    void_count: Number(row?.void_count || 0),
+    total_diskon: Number(row?.total_diskon || 0),
+    total_kotor: Number(row?.total_kotor || 0),
+  };
+}
+
+// GET /api/eod?node_kode= - agregasi metode hari ini (DATE(waktu)=CURDATE()),
+// mempertahankan sys_total, sys_cash, sys_qris + tambahan statistik shift.
+router.get('/eod', async (req, res) => {
+  const node = req.query.node_kode ? String(req.query.node_kode) : null;
+  res.json(await fetchEodSummary(node));
+});
+
+// POST /api/eod/close - simpan berita acara closing shift EOD ke audit_log
+router.post('/eod/close', requireRole('SUPERVISOR'), async (req, res) => {
+  const spv = await getKaryawan(req.user.sub);
+  if (!spv) throw new HttpError(401, 'Akun supervisor tidak ditemukan');
+  const body = req.body || {};
+  const node = String(body.node_kode || spv.cabang_kode || '').trim();
+  const cabang = await queryOne('SELECT kode, nama FROM cabang WHERE kode = ?', [node]);
+  if (!cabang) throw new HttpError(400, `Node ${node} tidak dikenal`);
+
+  const modalAwal = Math.round(Number(body.modal_awal) || 0);
+  const lembaran = Math.round(Number(body.lembaran) || 0);
+  const koin = Math.round(Number(body.koin) || 0);
+  const summary = await fetchEodSummary(node);
+  const fisik = lembaran + koin - modalAwal;
+  const selisih = fisik - summary.sys_cash;
+  const status = selisih === 0 ? 'BALANCE' : selisih > 0 ? 'OVER' : 'SHORT';
+
+  await logAudit(null, {
+    aktorKode: spv.kode,
+    aktorNama: spv.nama,
+    tipe: 'EOD_CLOSING',
+    detail: `Closing EOD ${node}: Sistem Rp ${summary.sys_total} (Tunai ${summary.sys_cash}, QRIS ${summary.sys_qris}, ${summary.valid_count} valid, ${summary.void_count} void); Fisik Bersih Rp ${fisik} (Modal ${modalAwal}, Lembaran ${lembaran}, Koin ${koin}) -> ${status} (Selisih Rp ${selisih})`,
+    node,
+  });
+
+  res.status(201).json({
+    ok: true,
+    node_kode: node,
+    status,
+    selisih,
+    fisik,
+    ...summary,
+    waktu: new Date().toISOString(),
+  });
 });
 
 module.exports = router;

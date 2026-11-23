@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { Lock, User } from 'lucide-react';
+import { BookOpen, Lock, User } from 'lucide-react';
 import LogoKopdes from '../components/LogoKopdes.jsx';
 import LoginIllustration from './LoginIllustration.jsx';
 import { useAuth } from '../auth.jsx';
@@ -71,6 +71,15 @@ export default function Login() {
               <span className="w-1.5 h-1.5 rounded-full bg-brand-red"></span>
               5 Wilayah DIY Terdistribusi
             </span>
+            <a
+              href="/panduan.html"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-[11px] font-bold text-slate-700 transition-colors"
+            >
+              <BookOpen className="w-3.5 h-3.5 text-brand-red" />
+              <span>Buku Panduan</span>
+            </a>
           </div>
         </div>
 

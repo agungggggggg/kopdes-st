@@ -1,6 +1,14 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { api } from './api.js';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { api, readJSON } from './api.js';
 import { useAuth } from './auth.jsx';
+
+const OFFLINE_QUEUE_KEY = 'kopdes_offline_queue_v1';
+
+function countLocalQueue(kode) {
+  if (!kode) return 0;
+  const list = readJSON(OFFLINE_QUEUE_KEY, []);
+  return Array.isArray(list) ? list.filter((x) => x && x.node_kode === kode).length : 0;
+}
 
 // Metadata tampilan 5 node DIY (label terminal, region, ip, ping default).
 // Nilai hidup (online/ping/ip) selalu diutamakan dari GET /api/nodes.
@@ -28,23 +36,29 @@ const NodesContext = createContext(null);
 export function NodesProvider({ children }) {
   const { user } = useAuth();
   const [nodes, setNodes] = useState([]);
+  const nodesRef = useRef([]);
   const [pending, setPending] = useState(0);
+  const serverPendingRef = useRef(0);
 
   const kode = user?.cabang_kode || null;
 
   const refresh = useCallback(async () => {
-    let list = [];
+    let list = null;
     try {
       const data = await api.get('/api/nodes');
       if (Array.isArray(data)) list = data;
     } catch {
       /* server belum siap: pertahankan snapshot terakhir */
     }
-    setNodes(list);
+    if (list !== null) {
+      nodesRef.current = list;
+      setNodes(list);
+    }
+    const activeList = list !== null ? list : nodesRef.current;
 
     let queueCount = 0;
     if (kode) {
-      const mine = list.find((n) => n.kode === kode || n.id === kode);
+      const mine = activeList.find((n) => n.kode === kode || n.id === kode);
       if (mine && mine.online === false) {
         try {
           const q = await api.get(`/api/nodes/${kode}/queue`);
@@ -54,27 +68,47 @@ export function NodesProvider({ children }) {
         }
       }
     }
-    setPending(queueCount);
+    serverPendingRef.current = queueCount;
+    setPending(queueCount + countLocalQueue(kode));
   }, [kode]);
 
   useEffect(() => {
     if (!user) {
+      nodesRef.current = [];
       setNodes([]);
       setPending(0);
+      serverPendingRef.current = 0;
       return undefined;
     }
     refresh();
     const t = setInterval(refresh, POLL_INTERVAL_MS);
-    return () => clearInterval(t);
-  }, [user, refresh]);
+    const onQueueChanged = () => {
+      setPending(serverPendingRef.current + countLocalQueue(kode));
+    };
+    window.addEventListener('kopdes:queue-updated', onQueueChanged);
+    window.addEventListener('storage', onQueueChanged);
+    return () => {
+      clearInterval(t);
+      window.removeEventListener('kopdes:queue-updated', onQueueChanged);
+      window.removeEventListener('storage', onQueueChanged);
+    };
+  }, [user, kode, refresh]);
+
+  const setNodeOnline = useCallback(
+    async (targetKode, online) => {
+      if (!targetKode) return;
+      await api.post(`/api/nodes/${targetKode}/status`, { online });
+      await refresh();
+    },
+    [refresh]
+  );
 
   const toggleOnline = useCallback(
     async (online) => {
       if (!kode) return;
-      await api.post(`/api/nodes/${kode}/status`, { online });
-      await refresh();
+      await setNodeOnline(kode, online);
     },
-    [kode, refresh]
+    [kode, setNodeOnline]
   );
 
   const getNode = useCallback(
@@ -91,8 +125,8 @@ export function NodesProvider({ children }) {
   );
 
   const value = useMemo(
-    () => ({ nodes, pending, refresh, toggleOnline, getNode, isOnline }),
-    [nodes, pending, refresh, toggleOnline, getNode, isOnline]
+    () => ({ nodes, pending, refresh, toggleOnline, setNodeOnline, getNode, isOnline }),
+    [nodes, pending, refresh, toggleOnline, setNodeOnline, getNode, isOnline]
   );
 
   return <NodesContext.Provider value={value}>{children}</NodesContext.Provider>;

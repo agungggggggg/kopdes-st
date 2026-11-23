@@ -43,8 +43,9 @@ CREATE TABLE IF NOT EXISTS member (
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS supplier (
-  id   INT AUTO_INCREMENT PRIMARY KEY,
-  nama VARCHAR(100) NOT NULL
+  id     INT AUTO_INCREMENT PRIMARY KEY,
+  nama   VARCHAR(100) NOT NULL,
+  kontak VARCHAR(120) NULL
 ) ENGINE=InnoDB;
 
 -- Katalog produk induk (origin: 'UMKM Desa' | 'Pabrikan')
@@ -55,7 +56,8 @@ CREATE TABLE IF NOT EXISTS produk (
   origin     VARCHAR(30)  NOT NULL DEFAULT 'Pabrikan',
   satuan     VARCHAR(20)  NOT NULL,
   hpp        INT NOT NULL DEFAULT 0,
-  harga_jual INT NOT NULL DEFAULT 0
+  harga_jual INT NOT NULL DEFAULT 0,
+  aktif      TINYINT(1) NOT NULL DEFAULT 1
 ) ENGINE=InnoDB;
 
 -- Stok per node (baris ini yang dikunci SELECT ... FOR UPDATE)
@@ -167,6 +169,7 @@ CREATE TABLE IF NOT EXISTS outbox_sync (
   payload     JSON NOT NULL,
   status      ENUM('NEW','SENT') NOT NULL DEFAULT 'NEW',
   created_at  DATETIME NOT NULL,
+  sent_at     DATETIME NULL,
   KEY idx_outbox_status (status, created_at)
 ) ENGINE=InnoDB;
 

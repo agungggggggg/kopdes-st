@@ -110,7 +110,7 @@ export default function Supervisor() {
   // --- Tab 3: Mutasi ---
   const [products, setProducts] = useState([]);
   const [mutHistory, setMutHistory] = useState([]);
-  const [mutSrc, setMutSrc] = useState('NODE-1');
+  const [mutSrc, setMutSrc] = useState(() => (kode === 'NODE-1' ? 'NODE-2' : 'NODE-1'));
   const [mutProd, setMutProd] = useState('');
   const [mutQty, setMutQty] = useState(25);
   const [mutNote, setMutNote] = useState('');
@@ -148,15 +148,16 @@ export default function Supervisor() {
   };
 
   // --- Tab 4: Tutup Shift EOD ---
-  const [eod, setEod] = useState({ sys_total: 0, sys_cash: 0, sys_qris: 0 });
+  const [eod, setEod] = useState({ sys_total: 0, sys_cash: 0, sys_qris: 0, valid_count: 0, void_count: 0, total_diskon: 0 });
   const [eodModal, setEodModal] = useState(0);
   const [eodLembaran, setEodLembaran] = useState(0);
   const [eodKoin, setEodKoin] = useState(0);
+  const [eodBusy, setEodBusy] = useState(false);
 
   const loadEod = useCallback(async () => {
     try {
       const data = await api.get(`/api/eod?node_kode=${kode}`);
-      const d = { sys_total: 0, sys_cash: 0, sys_qris: 0, ...(data || {}) };
+      const d = { sys_total: 0, sys_cash: 0, sys_qris: 0, valid_count: 0, void_count: 0, total_diskon: 0, ...(data || {}) };
       setEod(d);
       setEodLembaran(Number(d.sys_cash || 0));
       setEodKoin(0);
@@ -168,8 +169,75 @@ export default function Supervisor() {
   const fisik = Number(eodLembaran || 0) + Number(eodKoin || 0) - Number(eodModal || 0);
   const diff = fisik - Number(eod.sys_cash || 0);
 
-  const submitEod = () => {
-    toast('Laporan Closing EOD berhasil disimpan & siap dicetak.', 'success');
+  const submitEod = async () => {
+    if (eodBusy) return;
+    setEodBusy(true);
+    try {
+      const res = await api.post('/api/eod/close', {
+        node_kode: kode,
+        modal_awal: Number(eodModal || 0),
+        lembaran: Number(eodLembaran || 0),
+        koin: Number(eodKoin || 0),
+      });
+      toast(`Closing EOD disimpan ke audit log (${res?.status || 'OK'}, selisih ${formatRp(res?.selisih ?? diff)}).`, 'success');
+    } catch (err) {
+      toast(err?.message || 'Gagal menyimpan laporan closing EOD.', 'error');
+    } finally {
+      setEodBusy(false);
+    }
+  };
+
+  const printEodReport = () => {
+    const statusText = diff === 0 ? 'BALANCE / PAS' : diff > 0 ? 'UANG LEBIH (OVER)' : 'UANG KURANG (SHORT)';
+    const meta = metaOf(kode);
+    const html = `<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>Laporan Closing EOD - ${kode}</title>
+<style>
+  body { font-family: Arial, Helvetica, sans-serif; color: #1e293b; margin: 32px; }
+  h1 { color: #D61F26; font-size: 18px; margin: 0 0 4px; }
+  .sub { color: #4A080C; font-size: 12px; margin-bottom: 18px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 16px; }
+  th, td { border: 1px solid #e2e8f0; padding: 7px 10px; text-align: left; }
+  th { background: #f8fafc; }
+  .num { text-align: right; font-family: monospace; font-weight: bold; }
+  .box { padding: 12px; border: 1px solid #fecaca; background: #fff5f5; border-radius: 8px; font-size: 12px; }
+  .btn { margin-bottom: 14px; padding: 8px 14px; background: #C81E25; color: #fff; border: 0; border-radius: 6px; font-weight: bold; cursor: pointer; }
+  @media print { .btn { display: none; } }
+</style></head><body>
+  <button class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
+  <h1>Berita Acara Tutup Shift Kasir (EOD Settlement)</h1>
+  <div class="sub">${kode} — ${meta.nama} (${meta.region}) &bull; Supervisor: ${user?.nama || '-'} &bull; ${new Date().toLocaleString('id-ID')}</div>
+  <table>
+    <tr><th colspan="2">Rekap Transaksi Sistem Hari Ini</th></tr>
+    <tr><td>Transaksi Valid / Void</td><td class="num">${eod.valid_count} valid / ${eod.void_count} void</td></tr>
+    <tr><td>Total Diskon Member (5%)</td><td class="num">${formatRp(eod.total_diskon)}</td></tr>
+    <tr><td>Sistem Tunai</td><td class="num">${formatRp(eod.sys_cash)}</td></tr>
+    <tr><td>Sistem QRIS</td><td class="num">${formatRp(eod.sys_qris)}</td></tr>
+    <tr><td><strong>Total Omzet Bersih Sistem</strong></td><td class="num">${formatRp(eod.sys_total)}</td></tr>
+  </table>
+  <table>
+    <tr><th colspan="2">Penghitungan Fisik Laci Kasir</th></tr>
+    <tr><td>Modal Awal Laci</td><td class="num">${formatRp(eodModal)}</td></tr>
+    <tr><td>Uang Lembaran</td><td class="num">${formatRp(eodLembaran)}</td></tr>
+    <tr><td>Uang Koin</td><td class="num">${formatRp(eodKoin)}</td></tr>
+    <tr><td><strong>Total Tunai Fisik Bersih</strong></td><td class="num">${formatRp(fisik)}</td></tr>
+  </table>
+  <div class="box"><strong>Status Rekonsiliasi:</strong> ${statusText} &bull; <strong>Selisih:</strong> ${formatRp(diff)}</div>
+</body></html>`;
+    const blob = new Blob([html], { type: 'text/html' });
+    const url = URL.createObjectURL(blob);
+    const w = window.open(url, '_blank');
+    if (!w) {
+      toast('Popup diblokir browser. Izinkan popup untuk mencetak laporan EOD.', 'warning');
+      return;
+    }
+    setTimeout(() => {
+      try {
+        w.focus();
+        w.print();
+      } catch {
+        /* abaikan */
+      }
+    }, 500);
   };
 
   // Muat data sesuai tab aktif
@@ -215,6 +283,7 @@ export default function Supervisor() {
                   <div className="flex items-center gap-2 font-mono text-xs">
                     <span className="font-extrabold text-slate-900">{v.no_struk}</span>
                     <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${v.status === 'PENDING' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-800'}`}>{v.status}</span>
+                    {v.requested_at && <span className="text-[10px] text-slate-400">{v.requested_at}</span>}
                   </div>
                   <p className="text-xs text-slate-700 font-semibold">
                     Nominal: <span className="font-mono font-bold text-brand-red">{formatRp(v.nominal)}</span> &bull; Kasir: {v.kasir_nama}
@@ -270,18 +339,41 @@ export default function Supervisor() {
                   const st = Number(p.stocks?.[n] || 0);
                   const off = p.online?.[n] === false;
                   const ping = p.ping?.[n];
+                  const isHome = n === kode;
                   return (
                     <div
                       key={n}
-                      className={`p-2.5 rounded-xl border ${off ? 'border-amber-300 bg-amber-50' : st < LOW_STOCK_THRESHOLD ? 'border-red-200 bg-brand-soft/60' : 'border-slate-200 bg-[#FAFAFA]'}`}
+                      className={`p-2.5 rounded-xl border ${off ? 'border-amber-300 bg-amber-50' : st < LOW_STOCK_THRESHOLD ? 'border-red-200 bg-brand-soft/60' : 'border-slate-200 bg-[#FAFAFA]'} flex flex-col justify-between gap-1.5`}
                     >
-                      <p className="font-mono text-[10px] font-bold text-slate-500">
-                        {n} · {ping != null ? ping : metaOf(n).ping} ms
-                      </p>
-                      <p className="font-bold text-slate-800 truncate">{metaOf(n).region}</p>
-                      <p className={`font-mono text-sm font-extrabold ${off ? 'text-amber-700' : st < LOW_STOCK_THRESHOLD ? 'text-brand-red' : 'text-slate-900'} mt-0.5`}>
-                        {off ? 'OFFLINE' : `${st} ${p.satuan}`}
-                      </p>
+                      <div>
+                        <div className="flex items-center justify-between gap-1">
+                          <p className="font-mono text-[10px] font-bold text-slate-500">
+                            {n} · {ping != null ? ping : metaOf(n).ping} ms
+                          </p>
+                          {isHome && (
+                            <span className="px-1.5 py-0.5 rounded bg-slate-900 text-white font-mono text-[9px] font-bold">
+                              GERAI INI
+                            </span>
+                          )}
+                        </div>
+                        <p className="font-bold text-slate-800 truncate">{metaOf(n).region}</p>
+                        <p className={`font-mono text-sm font-extrabold ${off ? 'text-amber-700' : st < LOW_STOCK_THRESHOLD ? 'text-brand-red' : 'text-slate-900'} mt-0.5`}>
+                          {off ? 'OFFLINE' : `${st} ${p.satuan}`}
+                        </p>
+                      </div>
+                      {!isHome && !off && st > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setMutSrc(n);
+                            setMutProd(p.barcode);
+                            ctx.setSpvTab('mutasi');
+                          }}
+                          className="w-full py-1 px-2 rounded-lg border border-red-200 bg-white hover:bg-brand-soft text-brand-red text-[10px] font-bold transition-colors"
+                        >
+                          {n === 'NODE-1' ? 'Ajukan Mutasi' : 'Minta Kirim'}
+                        </button>
+                      )}
                     </div>
                   );
                 })}
@@ -298,10 +390,11 @@ export default function Supervisor() {
           <div className="space-y-1">
             <label className="text-xs font-bold text-slate-700">Simpul Asal Pasokan</label>
             <select id="spv-mut-source" value={mutSrc} onChange={(e) => setMutSrc(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs bg-white">
-              <option value="NODE-1">NODE-1 — Gudang Pusat Umbulharjo (Kota YK)</option>
-              <option value="NODE-3">NODE-3 — Gerai Sewon (Bantul)</option>
-              <option value="NODE-4">NODE-4 — Gerai Wates (Kulon Progo)</option>
-              <option value="NODE-5">NODE-5 — Gerai Wonosari (Gunungkidul)</option>
+              {NODE_ORDER.filter((n) => n !== kode).map((n) => (
+                <option key={n} value={n}>
+                  {n} — {metaOf(n).nama} ({metaOf(n).region})
+                </option>
+              ))}
             </select>
           </div>
           <div className="space-y-1">
@@ -356,8 +449,16 @@ export default function Supervisor() {
                     {m.src_node} &rarr; {m.dst_node} &bull; {m.note}
                   </p>
                 </div>
-                <span className={`px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold ${m.status === 'COMMITTED' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
-                  {m.status}
+                <span
+                  className={`px-2.5 py-1 rounded-lg font-mono text-[10px] font-bold ${
+                    m.status === 'PROCESSED' || m.status === 'COMMITTED'
+                      ? 'bg-emerald-100 text-emerald-800'
+                      : m.status === 'REJECTED'
+                        ? 'bg-red-100 text-brand-red'
+                        : 'bg-amber-100 text-amber-900'
+                  }`}
+                >
+                  {m.status || 'PENDING'}
                 </span>
               </div>
             ))}
@@ -383,6 +484,20 @@ export default function Supervisor() {
           <div className="p-3.5 rounded-xl bg-[#FAFAFA] border border-slate-200">
             <span className="text-slate-500">Sistem QRIS</span>
             <p id="eod-sys-qris" className="font-mono text-sm font-extrabold text-emerald-700 mt-1">{formatRp(eod.sys_qris)}</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-3 gap-3 text-xs tabular-nums">
+          <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <span className="text-slate-500">Struk Valid</span>
+            <span className="font-mono font-extrabold text-slate-900">{eod.valid_count}</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <span className="text-slate-500">Struk Void</span>
+            <span className="font-mono font-extrabold text-brand-red">{eod.void_count}</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <span className="text-slate-500">Total Diskon</span>
+            <span className="font-mono font-extrabold text-emerald-700">{formatRp(eod.total_diskon)}</span>
           </div>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -412,9 +527,14 @@ export default function Supervisor() {
             Selisih: <span id="eod-diff-val">{formatRp(diff)}</span>
           </p>
         </div>
-        <button type="button" onClick={submitEod} className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
-          Simpan &amp; Tutup Shift EOD
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={submitEod} disabled={eodBusy} className="px-5 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold disabled:opacity-60">
+            Simpan &amp; Tutup Shift EOD
+          </button>
+          <button type="button" onClick={printEodReport} className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 text-xs font-extrabold">
+            Cetak Laporan Closing EOD
+          </button>
+        </div>
       </div>
 
       {/* Modal Otorisasi PIN 6-Digit Supervisor */}

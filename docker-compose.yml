@@ -1,0 +1,80 @@
+services:
+  db-node1:
+    image: mysql:8.0
+    container_name: kopdes-db-node1
+    command: --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=30 --mysqlx=0
+    environment:
+      TZ: Asia/Jakarta
+      MYSQL_ROOT_PASSWORD: kopdes
+      MYSQL_DATABASE: kopdes_node1
+    ports:
+      - "3311:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pkopdes", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-node2:
+    image: mysql:8.0
+    container_name: kopdes-db-node2
+    command: --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=30 --mysqlx=0
+    environment:
+      TZ: Asia/Jakarta
+      MYSQL_ROOT_PASSWORD: kopdes
+      MYSQL_DATABASE: kopdes_node2
+    ports:
+      - "3312:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pkopdes", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-node3:
+    image: mysql:8.0
+    container_name: kopdes-db-node3
+    command: --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=30 --mysqlx=0
+    environment:
+      TZ: Asia/Jakarta
+      MYSQL_ROOT_PASSWORD: kopdes
+      MYSQL_DATABASE: kopdes_node3
+    ports:
+      - "3313:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pkopdes", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-node4:
+    image: mysql:8.0
+    container_name: kopdes-db-node4
+    command: --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=30 --mysqlx=0
+    environment:
+      TZ: Asia/Jakarta
+      MYSQL_ROOT_PASSWORD: kopdes
+      MYSQL_DATABASE: kopdes_node4
+    ports:
+      - "3314:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pkopdes", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  db-node5:
+    image: mysql:8.0
+    container_name: kopdes-db-node5
+    command: --innodb-buffer-pool-size=32M --performance-schema=OFF --max-connections=30 --mysqlx=0
+    environment:
+      TZ: Asia/Jakarta
+      MYSQL_ROOT_PASSWORD: kopdes
+      MYSQL_DATABASE: kopdes_node5
+    ports:
+      - "3315:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-pkopdes", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20

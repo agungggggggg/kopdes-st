@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useOutletContext } from 'react-router-dom';
-import { Banknote, QrCode, RefreshCw, ScanBarcode } from 'lucide-react';
+import { Banknote, Printer, QrCode, RefreshCw, ScanBarcode, ShieldAlert, Trash2 } from 'lucide-react';
 import Modal from '../components/Modal.jsx';
 import { api, formatRp, readJSON, timeNow, writeJSON } from '../api.js';
 import { useAuth } from '../auth.jsx';
@@ -12,12 +12,35 @@ const LOW_STOCK_THRESHOLD = 20;
 // Antrean offline (store-and-forward) & cache struk untuk cetak ulang
 const OFFLINE_QUEUE_KEY = 'kopdes_offline_queue_v1';
 const RECEIPT_CACHE_KEY = 'kopdes_receipt_cache_v1';
+const AUTO_SYNC_KEY = 'kopdes_autosync_v1';
+const AUTO_SYNC_BACKOFF_MS = [5000, 15000, 45000];
+const TRX_SEQ_KEY = 'kopdes_trx_seq_v1';
+const BRANCH_SHORT = { 'NODE-1': 'YK', 'NODE-2': 'SLM', 'NODE-3': 'BTL', 'NODE-4': 'KPR', 'NODE-5': 'GKD' };
 
 function loadQueue() {
   return readJSON(OFFLINE_QUEUE_KEY, []);
 }
 function saveQueue(q) {
   writeJSON(OFFLINE_QUEUE_KEY, q);
+  window.dispatchEvent(new Event('kopdes:queue-updated'));
+}
+function nextNoStruk(nodeKode, existingList = []) {
+  const br = BRANCH_SHORT[nodeKode] || nodeKode.replace('NODE-', 'N');
+  const d = new Date();
+  const ymd = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+  const prefix = `TRX-${br}-${ymd}-`;
+  const seqMap = readJSON(TRX_SEQ_KEY, {});
+  let maxSeq = Number(seqMap[prefix] || 0);
+  for (const r of existingList) {
+    if (r?.no_struk && String(r.no_struk).startsWith(prefix)) {
+      const num = parseInt(String(r.no_struk).slice(prefix.length), 10);
+      if (Number.isFinite(num) && num > maxSeq) maxSeq = num;
+    }
+  }
+  const next = maxSeq + 1;
+  seqMap[prefix] = next;
+  writeJSON(TRX_SEQ_KEY, seqMap);
+  return `${prefix}${String(next).padStart(4, '0')}`;
 }
 function loadReceiptCache() {
   return readJSON(RECEIPT_CACHE_KEY, {});
@@ -49,6 +72,7 @@ export default function Pos() {
   const online = isOnline(kode);
 
   const searchRef = useRef(null);
+  const cashInputRef = useRef(null);
   const [products, setProducts] = useState([]);
   const [searchInput, setSearchInput] = useState('');
   const [cart, setCart] = useState([]);
@@ -56,8 +80,15 @@ export default function Pos() {
   const [member, setMember] = useState(null);
   const [memberInput, setMemberInput] = useState('');
   const [members, setMembers] = useState([]);
+  const [memberSearch, setMemberSearch] = useState('');
   const [history, setHistory] = useState([]);
   const [pendingLocal, setPendingLocal] = useState(0);
+  const [autoSync, setAutoSync] = useState(() => readJSON(AUTO_SYNC_KEY, true) !== false);
+  const [autoSyncStatus, setAutoSyncStatus] = useState('');
+  const syncingRef = useRef(false);
+  const backoffAttemptRef = useRef(0);
+  const [retryTick, setRetryTick] = useState(0);
+  const abortPausedRef = useRef(false);
   const [cashOpen, setCashOpen] = useState(false);
   const [cashInput, setCashInput] = useState(0);
   const [qrisOpen, setQrisOpen] = useState(false);
@@ -114,6 +145,10 @@ export default function Pos() {
   useEffect(() => {
     loadProducts();
     loadHistory();
+    api
+      .get('/api/members')
+      .then((data) => setMembers(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, [loadProducts, loadHistory]);
 
   // --- Keranjang: tambah / ubah qty dengan validasi stok lokal ---
@@ -148,6 +183,10 @@ export default function Pos() {
     }
   };
 
+  const removeItem = (barcode) => {
+    setCart((prev) => prev.filter((c) => c.barcode !== barcode));
+  };
+
   const clearCart = () => setCart([]);
 
   const holdCart = () => {
@@ -179,6 +218,7 @@ export default function Pos() {
   };
 
   const openMembersModal = () => {
+    setMemberSearch('');
     ctx.setMemberOpen(true);
     api
       .get('/api/members')
@@ -247,12 +287,44 @@ export default function Pos() {
     closeQris();
     finalize('QRIS', totals.bersih, 0);
   };
+  const confirmQrisRef = useRef(confirmQris);
+  confirmQrisRef.current = confirmQris;
+
+  // Auto-fokus input tunai saat modal F9 terbuka & Enter untuk konfirmasi QRIS / cetak struk
+  useEffect(() => {
+    if (cashOpen) {
+      const t = setTimeout(() => {
+        cashInputRef.current?.focus();
+        cashInputRef.current?.select();
+      }, 25);
+      return () => clearTimeout(t);
+    }
+    return undefined;
+  }, [cashOpen]);
+
+  useEffect(() => {
+    if (!qrisOpen && !receiptOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Enter') return;
+      const tag = e.target?.tagName;
+      if (tag === 'BUTTON' || tag === 'A' || tag === 'INPUT') return;
+      if (qrisOpen) {
+        e.preventDefault();
+        confirmQrisRef.current();
+      } else if (receiptOpen) {
+        e.preventDefault();
+        window.print();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [qrisOpen, receiptOpen]);
 
   // --- Finalisasi transaksi: online → POST checkout; offline → antrean lokal ---
   const finalize = async (metode, tunai, kembali) => {
     if (cart.length === 0) return;
     const { kotor, diskon, bersih } = totals;
-    const noStruk = `TRX-${kode.replace('NODE-', 'N')}-${Date.now().toString().slice(-6)}`;
+    const noStruk = nextNoStruk(kode, history);
     const itemsSnapshot = cart.map((c) => ({ barcode: c.barcode, nama: c.nama, qty: c.qty, harga: c.harga }));
     const payload = {
       no_struk: noStruk,
@@ -306,6 +378,7 @@ export default function Pos() {
     } else {
       // Mode offline store-and-forward: TIDAK ada pemutongan stok di frontend.
       // Struk disimpan di localStorage dan dipotong stoknya saat POST /api/sync/transactions.
+      abortPausedRef.current = false;
       const queue = loadQueue();
       queue.push({ ...payload, bersih, is_synced: 0 });
       saveQueue(queue);
@@ -321,17 +394,21 @@ export default function Pos() {
     }
   };
 
-  // --- Sinkronisasi manual antrean offline → POST /api/sync/transactions ---
-  const syncQueue = async () => {
+  // --- Sinkronisasi antrean offline (manual & auto-sync exponential backoff) → POST /api/sync/transactions ---
+  const syncQueue = useCallback(async ({ auto = false } = {}) => {
+    if (syncingRef.current) return;
     if (!online) {
-      toast('Server masih OFFLINE. Aktifkan koneksi terlebih dahulu untuk sinkronisasi.', 'error');
+      if (!auto) toast('Server masih OFFLINE. Aktifkan koneksi terlebih dahulu untuk sinkronisasi.', 'error');
       return;
     }
     const queue = loadQueue().filter((e) => e.node_kode === kode);
     if (queue.length === 0) {
-      toast('Semua transaksi sudah tersinkron dengan pusat.', 'info');
+      if (!auto) toast('Semua transaksi sudah tersinkron dengan pusat.', 'info');
+      setAutoSyncStatus('');
       return;
     }
+    syncingRef.current = true;
+    setAutoSyncStatus(auto ? 'Auto-sync berjalan...' : 'Menyinkronkan...');
     try {
       const res = await api.post('/api/sync/transactions', {
         items: queue.map(({ is_synced, bersih, ...p }) => p),
@@ -339,6 +416,7 @@ export default function Pos() {
       const results = Array.isArray(res?.results) ? res.results : [];
       let remain = loadQueue();
       const cache = loadReceiptCache();
+      let hasAbort = false;
       results.forEach((r) => {
         if (r.status === 'COMMITTED') {
           remain = remain.filter((x) => x.no_struk !== r.no_struk);
@@ -349,19 +427,64 @@ export default function Pos() {
           if (cache[r.no_struk]) cache[r.no_struk].is_synced = 1;
           toast(`Struk ${r.no_struk} DUPLICATE — sudah pernah dicatat (anti double counting).`, 'warning');
         } else {
+          hasAbort = true;
           toast(`Struk ${r.no_struk} ABORT${r.reason ? `: ${r.reason}` : ''} — tetap di antrean.`, 'error');
         }
       });
       writeJSON(RECEIPT_CACHE_KEY, cache);
       saveQueue(remain);
+      backoffAttemptRef.current = 0;
+      setRetryTick(0);
+      abortPausedRef.current = hasAbort;
+      setAutoSyncStatus(hasAbort ? 'Auto-sync terjeda (ada item ABORT)' : '');
       toast(`${results.filter((r) => r.status !== 'ABORT').length}/${results.length} transaksi antrean berhasil diproses pusat.`, 'info');
       loadProducts();
       loadHistory();
       refreshNodes();
     } catch (err) {
-      toast(err?.message || 'Sinkronisasi antrean gagal.', 'error');
+      if (auto) {
+        const attempt = backoffAttemptRef.current;
+        const delayMs = AUTO_SYNC_BACKOFF_MS[Math.min(attempt, AUTO_SYNC_BACKOFF_MS.length - 1)];
+        backoffAttemptRef.current = attempt + 1;
+        setAutoSyncStatus(`Retry backoff dalam ${Math.round(delayMs / 1000)}d...`);
+        setRetryTick((t) => t + 1);
+      } else {
+        setAutoSyncStatus('');
+        toast(err?.message || 'Sinkronisasi antrean gagal.', 'error');
+      }
+    } finally {
+      syncingRef.current = false;
     }
-  };
+  }, [online, kode, toast, loadProducts, loadHistory, refreshNodes]);
+
+  const syncQueueRef = useRef(syncQueue);
+  syncQueueRef.current = syncQueue;
+
+  // Auto-Sync saat node kembali ONLINE & masih ada antrean lokal (tunggu 3d agar demo manual juga tetap mulus)
+  useEffect(() => {
+    if (!online) {
+      backoffAttemptRef.current = 0;
+      setRetryTick(0);
+      setAutoSyncStatus(pendingLocal > 0 ? 'Menunggu koneksi pulih...' : '');
+      return undefined;
+    }
+    if (!autoSync || pendingLocal === 0 || abortPausedRef.current) {
+      if (pendingLocal === 0) setAutoSyncStatus('');
+      return undefined;
+    }
+    const delayMs = backoffAttemptRef.current > 0
+      ? AUTO_SYNC_BACKOFF_MS[Math.min(backoffAttemptRef.current - 1, AUTO_SYNC_BACKOFF_MS.length - 1)]
+      : 3000;
+    setAutoSyncStatus(
+      backoffAttemptRef.current > 0
+        ? `Retry backoff dalam ${Math.round(delayMs / 1000)}d...`
+        : 'Auto-sync dalam 3d...'
+    );
+    const t = setTimeout(() => {
+      syncQueueRef.current({ auto: true });
+    }, delayMs);
+    return () => clearTimeout(t);
+  }, [online, autoSync, pendingLocal, retryTick]);
 
   // --- Scan/barcode submit (F1) ---
   const handleBarcodeSubmit = (e) => {
@@ -377,14 +500,43 @@ export default function Pos() {
     }
   };
 
-  // --- Cetak struk (thermal) — dari cache agar cetak ulang tetap lengkap ---
-  const printReceipt = (row) => {
+  // --- Cetak struk (thermal) — dari cache atau fetch /api/pos/transactions/:no_struk ---
+  const printReceipt = async (row) => {
     const cached = loadReceiptCache()[row.no_struk];
-    if (cached) {
+    if (cached && Array.isArray(cached.items) && cached.items.length > 0) {
       setReceipt(cached);
-    } else {
-      // Fallback: struk lama tanpa cache — tampilkan ringkasan tanpa rincian item
-      setReceipt({
+      setReceiptOpen(true);
+      return;
+    }
+    try {
+      const full = await api.get(`/api/pos/transactions/${encodeURIComponent(row.no_struk)}`);
+      const formatted = {
+        no_struk: full.no_struk,
+        node_kode: full.cabang_kode || kode,
+        waktu: full.waktu || row.waktu,
+        kasir: full.kasir_nama || user?.nama || '-',
+        memberName: full.member_nama || (full.member_kode ? full.member_kode : 'Pembeli Umum'),
+        items: (Array.isArray(full.items) ? full.items : []).map((it) => ({
+          barcode: it.barcode,
+          nama: it.nama,
+          qty: Number(it.qty || 0),
+          harga: Number(it.harga_jual || 0),
+        })),
+        kotor: Number(full.kotor ?? row.bersih ?? 0),
+        diskon: Number(full.diskon || 0),
+        bersih: Number(full.bersih ?? row.bersih ?? 0),
+        metode: full.metode || row.metode,
+        tunai: Number(full.tunai ?? row.bersih ?? 0),
+        kembali: Number(full.kembali || 0),
+        is_synced: full.is_synced ?? row.is_synced,
+        status: full.status || row.status,
+      };
+      cacheReceipt(formatted);
+      setReceipt(formatted);
+      setReceiptOpen(true);
+    } catch {
+      // Fallback bila offline atau endpoint tidak terjangkau
+      setReceipt(cached || {
         no_struk: row.no_struk,
         node_kode: kode,
         waktu: row.waktu,
@@ -400,8 +552,8 @@ export default function Pos() {
         is_synced: row.is_synced,
         status: row.status,
       });
+      setReceiptOpen(true);
     }
-    setReceiptOpen(true);
   };
 
   // --- Ajukan void struk ke Supervisor (PIN) ---
@@ -502,16 +654,44 @@ export default function Pos() {
               <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-700">Riwayat Struk &amp; Antrean Sync</h3>
               <p className="text-[11px] text-slate-500">
                 Antrean belum tersinkron: <span id="pos-sync-counter" className="font-mono font-bold text-amber-700">{pendingLocal}</span>
+                {autoSyncStatus && (
+                  <span className="ml-2 font-mono text-[10px] font-bold text-emerald-700">&bull; {autoSyncStatus}</span>
+                )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={syncQueue}
-              className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Sync Antrean</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <label className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-[#FAFAFA] text-[11px] font-bold text-slate-700 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={autoSync}
+                  onChange={(e) => {
+                    const next = e.target.checked;
+                    setAutoSync(next);
+                    writeJSON(AUTO_SYNC_KEY, next);
+                    if (next) {
+                      backoffAttemptRef.current = 0;
+                      setRetryTick(0);
+                      abortPausedRef.current = false;
+                    }
+                  }}
+                  className="accent-brand-red"
+                />
+                <span>Auto-Sync</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  backoffAttemptRef.current = 0;
+                  setRetryTick(0);
+                  abortPausedRef.current = false;
+                  syncQueue({ auto: false });
+                }}
+                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Sync Antrean</span>
+              </button>
+            </div>
           </div>
           <div id="pos-recent-tx-list" className="space-y-2">
             {history.slice(0, 6).map((t) => (
@@ -536,7 +716,7 @@ export default function Pos() {
                   >
                     Struk
                   </button>
-                  {t.status === 'VALID' && (
+                  {t.status === 'VALID' && Boolean(t.is_synced) && (
                     <button
                       type="button"
                       onClick={() => openVoidModal(t.no_struk)}
@@ -615,7 +795,17 @@ export default function Pos() {
               <p className="py-8 text-center text-xs text-slate-400">Belum ada barang di keranjang.</p>
             ) : (
               cart.map((item) => (
-                <div key={item.barcode} className="pt-2.5 first:pt-0 flex items-center justify-between gap-2 text-xs">
+                <div
+                  key={item.barcode}
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Delete') {
+                      e.preventDefault();
+                      removeItem(item.barcode);
+                    }
+                  }}
+                  className="pt-2.5 first:pt-0 flex items-center justify-between gap-2 text-xs focus:outline-none focus:bg-brand-soft/40 rounded-lg px-1"
+                >
                   <div className="min-w-0 flex-1">
                     <p className="font-bold text-slate-900 truncate">{item.nama}</p>
                     <p className="font-mono text-[11px] text-slate-500">
@@ -631,6 +821,15 @@ export default function Pos() {
                       +
                     </button>
                     <span className="font-mono font-extrabold text-slate-900 w-20 text-right">{formatRp(item.harga * item.qty)}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeItem(item.barcode)}
+                      title="Hapus item (Delete)"
+                      aria-label={`Hapus ${item.nama}`}
+                      className="p-1 rounded-lg text-slate-400 hover:text-brand-red hover:bg-brand-soft transition-colors"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               ))
@@ -676,6 +875,33 @@ export default function Pos() {
               </span>
             </button>
           </div>
+
+          {/* Aksi Cepat Struk Terakhir */}
+          <div className="grid grid-cols-2 gap-2 pt-1 border-t border-slate-100">
+            <button
+              type="button"
+              onClick={() => {
+                if (history.length > 0) printReceipt(history[0]);
+                else toast('Belum ada struk untuk dicetak ulang.', 'info');
+              }}
+              className="py-2 px-3 rounded-xl border border-slate-200 bg-[#FAFAFA] hover:bg-slate-100 text-slate-700 text-[11px] font-bold flex items-center justify-center gap-1.5"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>Cetak Ulang Struk</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const target = history.find((t) => t.status === 'VALID' && t.is_synced);
+                if (target) openVoidModal(target.no_struk);
+                else toast('Belum ada struk tersinkron berstatus VALID untuk diajukan void.', 'warning');
+              }}
+              className="py-2 px-3 rounded-xl border border-red-200 bg-brand-soft hover:bg-red-100 text-brand-red text-[11px] font-bold flex items-center justify-center gap-1.5"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>Ajukan Void Struk</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -689,6 +915,7 @@ export default function Pos() {
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700">Uang Tunai Diterima (Rp)</label>
             <input
+              ref={cashInputRef}
               type="number"
               id="cash-modal-input"
               required
@@ -753,23 +980,40 @@ export default function Pos() {
 
       {/* Modal Pilih KTA Member [F2] */}
       <Modal open={ctx.memberOpen} onClose={() => ctx.setMemberOpen(false)} title="Pilih Anggota Koperasi (Diskon 5%)">
+        <input
+          type="text"
+          value={memberSearch}
+          onChange={(e) => setMemberSearch(e.target.value)}
+          placeholder="Cari KTA / nama / wilayah anggota..."
+          className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-brand-red"
+        />
         <div id="pick-member-list" className="space-y-2 max-h-72 overflow-y-auto">
-          {members.map((m) => (
-            <button
-              key={m.kode}
-              type="button"
-              onClick={() => selectMember(m)}
-              className="w-full p-3 rounded-xl border border-slate-200 hover:border-brand-red hover:bg-brand-soft/40 text-left flex items-center justify-between"
-            >
-              <div>
-                <p className="font-bold text-xs text-slate-900">{m.nama}</p>
-                <p className="font-mono text-[11px] text-slate-500">
-                  {m.kode} &bull; {m.alamat}
-                </p>
-              </div>
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold">Diskon 5%</span>
-            </button>
-          ))}
+          {members
+            .filter((m) => {
+              const q = memberSearch.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                String(m.kode || '').toLowerCase().includes(q) ||
+                String(m.nama || '').toLowerCase().includes(q) ||
+                String(m.alamat || '').toLowerCase().includes(q)
+              );
+            })
+            .map((m) => (
+              <button
+                key={m.kode}
+                type="button"
+                onClick={() => selectMember(m)}
+                className="w-full p-3 rounded-xl border border-slate-200 hover:border-brand-red hover:bg-brand-soft/40 text-left flex items-center justify-between"
+              >
+                <div>
+                  <p className="font-bold text-xs text-slate-900">{m.nama}</p>
+                  <p className="font-mono text-[11px] text-slate-500">
+                    {m.kode} &bull; {m.alamat}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono text-[11px] font-bold">Diskon 5%</span>
+              </button>
+            ))}
           {members.length === 0 && <p className="py-6 text-center text-xs text-slate-400">Memuat daftar anggota...</p>}
         </div>
       </Modal>

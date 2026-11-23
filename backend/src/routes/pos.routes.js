@@ -12,9 +12,7 @@ const express = require('express');
 const { query, queryOne, withTransaction, logAudit, getKaryawan } = require('../config/db');
 const HttpError = require('../middleware/httpError');
 const { requireRole } = require('../middleware/auth');
-const {
-  gabungItems, hitungTotal, kunciDanPotongStok, tulisDetail, tambahPoin, waktuDari,
-} = require('../services/transaksi.service');
+const { waktuDari, executeNodeCheckout } = require('../services/transaksi.service');
 
 const router = express.Router();
 
@@ -39,57 +37,20 @@ router.post('/pos/checkout', ROLE_POS, async (req, res) => {
   const kembali = Number(body.kembali) || 0;
   const waktu = waktuDari(body.created_at); // offline tetap bawa waktu buat struk
 
-  const hasil = await withTransaction(async (conn) => {
-    const items = gabungItems(body.items);
-    const t = await hitungTotal(conn, { items, memberKode });
-
-    // --- GATE IDEMPOTENSI (no_struk PRIMARY KEY) ---
-    // INSERT ... ON DUPLICATE KEY UPDATE no_struk = no_struk:
-    // affectedRows 0 = struk sudah ada -> kembalikan data existing (200),
-    // TIDAK memotong stok ulang (anti double counting).
-    const [ins] = await conn.query(
-      `INSERT INTO transaksi_pos
-         (no_struk, cabang_kode, kasir_kode, kasir_nama, member_kode, metode,
-          tunai, kembali, kotor, diskon, bersih, waktu, is_synced, status)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,'1','VALID')
-       ON DUPLICATE KEY UPDATE no_struk = no_struk`,
-      [noStruk, node, kasir.kode, kasir.nama, memberKode, metode,
-       tunai, kembali, t.kotor, t.diskon, t.bersih, waktu]
-    );
-    if (ins.affectedRows === 0) {
-      const tx = (await conn.query(
-        'SELECT kotor, diskon, bersih, is_synced, member_kode FROM transaksi_pos WHERE no_struk = ?',
-        [noStruk]
-      ))[0][0];
-      let poinBaru = 0;
-      if (tx.member_kode) {
-        const [mRows] = await conn.query('SELECT poin FROM member WHERE kode = ?', [tx.member_kode]);
-        poinBaru = mRows.length ? mRows[0].poin : 0;
-      }
-      return {
-        idempoten: true,
-        data: { no_struk: noStruk, kotor: tx.kotor, diskon: tx.diskon, bersih: tx.bersih, poin_baru: poinBaru, is_synced: tx.is_synced },
-      };
-    }
-
-    // --- KUNCI BARIS STOK + potong (rollback penuh bila stok kurang) ---
-    await kunciDanPotongStok(conn, node, t.items);
-    await tulisDetail(conn, noStruk, t.detail);
-    let poinBaru = 0;
-    if (memberKode) poinBaru = await tambahPoin(conn, memberKode, t.bersih);
-
-    await logAudit(conn, {
-      aktorKode: kasir.kode,
-      aktorNama: kasir.nama,
-      tipe: 'POS_CHECKOUT',
-      detail: `Checkout ${noStruk} (Rp ${t.bersih}, ${metode}) di ${node}`,
-      node,
-    });
-
-    return {
-      idempoten: false,
-      data: { no_struk: noStruk, kotor: t.kotor, diskon: t.diskon, bersih: t.bersih, poin_baru: poinBaru, is_synced: 1 },
-    };
+  const hasil = await executeNodeCheckout({
+    node,
+    noStruk,
+    kasirKode: kasir.kode,
+    kasirNama: kasir.nama,
+    memberKode,
+    metode,
+    tunai,
+    kembali,
+    waktu,
+    rawItems: body.items,
+    isSync: false,
+    aktorKode: kasir.kode,
+    aktorNama: kasir.nama,
   });
 
   res.status(hasil.idempoten ? 200 : 201).json(hasil.data);
@@ -113,6 +74,31 @@ router.get('/pos/transactions', async (req, res) => {
     params
   );
   res.json(rows);
+});
+
+// GET /api/pos/transactions/:no_struk - detail lengkap struk untuk cetak ulang
+router.get('/pos/transactions/:no_struk', async (req, res) => {
+  const noStruk = String(req.params.no_struk || '').trim();
+  if (!noStruk) throw new HttpError(400, 'no_struk wajib diisi');
+  const tx = await queryOne(
+    `SELECT t.no_struk, t.cabang_kode, t.kasir_kode, t.kasir_nama, t.member_kode,
+            m.nama AS member_nama, t.metode, t.tunai, t.kembali, t.kotor,
+            t.diskon, t.bersih, t.waktu, t.is_synced, t.status
+       FROM transaksi_pos t
+       LEFT JOIN member m ON m.kode = t.member_kode
+      WHERE t.no_struk = ?
+      LIMIT 1`,
+    [noStruk]
+  );
+  if (!tx) throw new HttpError(404, `Struk ${noStruk} tidak ditemukan`);
+  const items = await query(
+    `SELECT barcode, nama, origin, qty, harga_jual, subtotal
+       FROM detail_transaksi
+      WHERE no_struk = ?
+      ORDER BY id ASC`,
+    [noStruk]
+  );
+  res.json({ ...tx, items });
 });
 
 // POST /api/pos/void-request {no_struk, alasan} - kasir diambil dari JWT

@@ -7,14 +7,24 @@ import { NODE_ORDER, metaOf, useNodes } from '../nodes.jsx';
 
 export default function Manajer() {
   const toast = useToast();
-  const { nodes } = useNodes();
+  const { nodes, setNodeOnline } = useNodes();
   const ctx = useOutletContext();
   const nonce = ctx?.dashNonce;
 
-  const [kpi, setKpi] = useState({ total_diy: 0, per_node: [] });
+  const [kpi, setKpi] = useState({
+    total_diy: 0,
+    per_node: [],
+    total_transaksi: 0,
+    void_count: 0,
+    avg_basket: 0,
+    pending_sync: 0,
+    outbox_new: 0,
+    outbox_sent: 0,
+  });
   const [hourly, setHourly] = useState([]);
   const [composition, setComposition] = useState({ umkm: { nilai: 0, pct: 0 }, pabrikan: { nilai: 0, pct: 0 } });
   const [audit, setAudit] = useState([]);
+  const [auditFilter, setAuditFilter] = useState('SEMUA');
 
   const loadAll = useCallback(async () => {
     if (!nonce && nonce !== 0) return;
@@ -25,7 +35,17 @@ export default function Manajer() {
         api.get('/api/manajer/composition'),
         api.get('/api/manajer/audit?limit=50'),
       ]);
-      setKpi({ total_diy: 0, per_node: [], ...(k || {}) });
+      setKpi({
+        total_diy: 0,
+        per_node: [],
+        total_transaksi: 0,
+        void_count: 0,
+        avg_basket: 0,
+        pending_sync: 0,
+        outbox_new: 0,
+        outbox_sent: 0,
+        ...(k || {}),
+      });
       setHourly(Array.isArray(h) ? h : []);
       setComposition({
         umkm: { nilai: 0, pct: 0, ...(c?.umkm || {}) },
@@ -85,16 +105,13 @@ export default function Manajer() {
     }
   };
 
-  // Grafik per jam: bucket tetap 09:00–16:00, bucket kosong redup dengan label '—'
-  const hourlyMap = {};
-  hourly.forEach((r) => {
-    hourlyMap[r.jam] = Number(r.omzet || 0);
-  });
-  const buckets = [];
-  for (let hh = 9; hh <= 16; hh++) {
-    const jam = `${String(hh).padStart(2, '0')}:00`;
-    buckets.push({ jam, val: hourlyMap[jam] || 0 });
-  }
+  // Grafik per jam: pakai 8 bucket langsung dari API (fallback 09:00–16:00 bila kosong)
+  const buckets = hourly.length
+    ? hourly.map((r) => ({ jam: r.jam, val: Number(r.omzet || 0) }))
+    : Array.from({ length: 8 }, (_, idx) => ({
+        jam: `${String(9 + idx).padStart(2, '0')}:00`,
+        val: 0,
+      }));
   const maxVal = Math.max(1, ...buckets.map((b) => b.val));
   const activeHours = buckets.filter((b) => b.val > 0).map((b) => b.jam);
 
@@ -103,6 +120,9 @@ export default function Manajer() {
     return { kode: n, region: row?.region || metaOf(n).region, omzet: Number(row?.omzet || 0) };
   });
 
+  const auditTypes = Array.from(new Set(audit.map((l) => l.tipe).filter(Boolean)));
+  const filteredAudit = auditFilter === 'SEMUA' ? audit : audit.filter((l) => l.tipe === auditFilter);
+
   return (
     <section id="view-manajer" className="space-y-6 fade-in">
       {/* Banner KPI Total & Ekspor RAT */}
@@ -110,6 +130,18 @@ export default function Manajer() {
         <div>
           <span className="font-mono text-xs uppercase tracking-wider text-red-200">Omzet Konsolidasi Gabungan Se-DIY</span>
           <p id="mgr-kpi-total-diy" className="font-mono text-3xl sm:text-4xl font-extrabold mt-1">{formatRp(kpi.total_diy)}</p>
+          <div className="flex flex-wrap gap-2 mt-3 text-[11px] font-mono">
+            <span className="px-2.5 py-1 rounded-lg bg-white/10 text-red-100">
+              Transaksi Valid: <strong className="text-white">{kpi.total_transaksi}</strong> (Void: {kpi.void_count})
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-white/10 text-red-100">
+              Rata-Rata Keranjang: <strong className="text-white">{formatRp(kpi.avg_basket)}</strong>
+            </span>
+            <span className="px-2.5 py-1 rounded-lg bg-white/10 text-red-100">
+              Pending Sync: <strong className="text-white">{kpi.pending_sync}</strong> &bull; Outbox NEW/SENT:{' '}
+              <strong className="text-white">{kpi.outbox_new}/{kpi.outbox_sent}</strong>
+            </span>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <button
@@ -151,14 +183,39 @@ export default function Manajer() {
             const on = live ? live.online !== false : true;
             const ip = live?.ip_address || metaOf(n).ip;
             const ping = live?.ping_ms != null ? live.ping_ms : metaOf(n).ping;
+            const roleDesc = n === 'NODE-1' ? 'Master Hub Coordinator' : 'Edge POS Local Database';
             return (
-              <div key={n} className={`p-3.5 rounded-xl border ${on ? 'border-slate-200 bg-white' : 'border-amber-300 bg-amber-50'} space-y-1`}>
-                <div className="flex items-center justify-between font-mono text-[10px]">
-                  <span className="font-bold text-slate-800">{n}</span>
-                  <span className={`font-bold ${on ? 'text-emerald-700' : 'text-amber-800'}`}>{on ? `ONLINE (${ping}ms)` : 'OFFLINE'}</span>
+              <div key={n} className={`p-3.5 rounded-xl border ${on ? 'border-slate-200 bg-white' : 'border-amber-300 bg-amber-50'} space-y-1.5 flex flex-col justify-between`}>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between font-mono text-[10px]">
+                    <span className="font-bold text-slate-800">{n}</span>
+                    <span className={`font-bold ${on ? 'text-emerald-700' : 'text-amber-800'}`}>{on ? `ONLINE (${ping}ms)` : 'OFFLINE'}</span>
+                  </div>
+                  <p className="text-xs font-extrabold text-slate-900">{metaOf(n).region}</p>
+                  <p className="font-mono text-[10px] text-slate-500">IP: {ip}</p>
+                  {live?.db_port && (
+                    <p className="font-mono text-[10px] font-bold text-slate-600">
+                      MySQL :{live.db_port} &middot; {live.db_name}
+                    </p>
+                  )}
+                  <p className="text-[10px] font-semibold text-slate-500">{roleDesc}</p>
                 </div>
-                <p className="text-xs font-extrabold text-slate-900">{metaOf(n).region}</p>
-                <p className="font-mono text-[10px] text-slate-500">IP: {ip}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNodeOnline(n, !on)
+                      .then(() => {
+                        toast(`${n} diubah menjadi ${!on ? 'ONLINE' : 'OFFLINE'}.`, !on ? 'success' : 'warning');
+                        loadAll();
+                      })
+                      .catch((err) => toast(err?.message || `Gagal mengubah status ${n}.`, 'error'));
+                  }}
+                  className={`w-full py-1 px-2 rounded-lg text-[10px] font-bold border transition-colors ${
+                    on ? 'border-slate-300 bg-white hover:bg-amber-50 text-slate-700' : 'border-emerald-600 bg-emerald-600 hover:bg-emerald-700 text-white'
+                  }`}
+                >
+                  {on ? 'Putus' : 'Sambungkan'}
+                </button>
               </div>
             );
           })}
@@ -223,12 +280,25 @@ export default function Manajer() {
 
       {/* Distributed Audit Trail Log */}
       <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-        <div className="px-5 py-3.5 bg-[#FAFAFA] border-b border-slate-200">
+        <div className="px-5 py-3.5 bg-[#FAFAFA] border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-sm font-extrabold text-slate-900">Riwayat Jejak Audit (Distributed Audit Trail Log)</h3>
+          <select
+            value={auditFilter}
+            onChange={(e) => setAuditFilter(e.target.value)}
+            aria-label="Filter tipe audit"
+            className="px-3 py-1.5 rounded-xl border border-slate-300 bg-white font-mono text-xs font-bold text-slate-700 focus:outline-none focus:border-brand-red"
+          >
+            <option value="SEMUA">Semua Tipe ({audit.length})</option>
+            {auditTypes.map((tp) => (
+              <option key={tp} value={tp}>
+                {tp}
+              </option>
+            ))}
+          </select>
         </div>
         <div id="mgr-audit-list" className="divide-y divide-slate-100 font-mono text-xs max-h-72 overflow-y-auto">
-          {audit.length === 0 && <p className="px-5 py-6 text-center text-slate-400">Belum ada jejak audit.</p>}
-          {audit.map((l, i) => (
+          {filteredAudit.length === 0 && <p className="px-5 py-6 text-center text-slate-400">Belum ada jejak audit.</p>}
+          {filteredAudit.map((l, i) => (
             <div key={l.id || i} className="px-5 py-2.5 flex flex-wrap items-center gap-2 hover:bg-slate-50">
               <span className="text-slate-400">{l.waktu}</span>
               <span className="px-2 py-0.5 rounded bg-slate-100 font-bold text-slate-800">{l.aktor_kode || l.aktor_nama}</span>

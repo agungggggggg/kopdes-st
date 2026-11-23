@@ -1,4 +1,4 @@
-import { BarChart3, Calculator, ClipboardCheck, GitCommitHorizontal, IdCard, LayoutGrid, LogOut, Package, Radio, Search, ShieldCheck, ShoppingCart, Truck, X } from 'lucide-react';
+import { BarChart3, BookOpen, Calculator, ClipboardCheck, GitCommitHorizontal, IdCard, LayoutGrid, LogOut, Package, Radio, Search, ShieldCheck, ShoppingCart, Truck, X } from 'lucide-react';
 import LogoKopdes from './LogoKopdes.jsx';
 
 // Sidebar navigasi — kartu node, menu dinamis per peran, profil, tombol Keluar.
@@ -178,6 +178,15 @@ export default function Sidebar({
             </p>
           </div>
         </div>
+        <a
+          href="/panduan.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="w-full py-2 px-3 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+        >
+          <BookOpen className="w-3.5 h-3.5 text-brand-red" />
+          <span>Buku Panduan</span>
+        </a>
         <button
           type="button"
           onClick={onLogout}

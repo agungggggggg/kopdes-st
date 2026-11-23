@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "node src/server.js",
-    "dev": "node --watch src/server.js"
+    "dev": "node --watch src/server.js",
+    "db:init-5node": "node ../db/init-distributed.js"
   },
   "dependencies": {
     "bcryptjs": "^2.4.3",

@@ -171,7 +171,7 @@ CREATE TABLE mutasi_request (
   nama         VARCHAR(120) NULL,
   qty          INT NOT NULL,
   note         VARCHAR(255) NULL,
-  status       ENUM('PENDING','PROCESSED') NOT NULL DEFAULT 'PENDING',
+  status       ENUM('PENDING','PROCESSED','REJECTED') NOT NULL DEFAULT 'PENDING',
   waktu        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   requested_by VARCHAR(20) NULL,
   INDEX idx_mutreq_status (status),
@@ -352,11 +352,11 @@ INSERT INTO stok_cabang (cabang_kode, barcode, qty) VALUES
 -- 5 transaksi awal (is_synced=1, status VALID) + detailnya
 INSERT INTO transaksi_pos
   (no_struk, cabang_kode, kasir_kode, kasir_nama, member_kode, metode, tunai, kembali, kotor, diskon, bersih, waktu, is_synced, status) VALUES
-  ('TRX-SLM-20261116-01','NODE-2','KSR-SLM-01','Budi Santoso'    ,'MBR-0091','TUNAI',100000, 1200,104000, 5200, 98800,'2026-11-16 14:10:02',1,'VALID'),
-  ('TRX-BTL-20261116-01','NODE-3',NULL       ,'Sari Wulandari'  ,NULL      ,'QRIS',140000,    0,140000,    0,140000,'2026-11-16 13:45:12',1,'VALID'),
-  ('TRX-KPR-20261116-01','NODE-4',NULL       ,'Kasir Wates'     ,'MBR-0093','TUNAI',120000, 9800,116000, 5800,110200,'2026-11-16 12:30:40',1,'VALID'),
-  ('TRX-GKD-20261116-01','NODE-5',NULL       ,'Kasir Wonosari'  ,NULL      ,'QRIS',116000,    0,116000,    0,116000,'2026-11-16 11:20:15',1,'VALID'),
-  ('TRX-YK-20261116-01' ,'NODE-1',NULL       ,'Outlet Umbulharjo','MBR-0092','QRIS',133000,    0,133000, 7000,133000,'2026-11-16 10:05:00',1,'VALID');
+  ('TRX-SLM-20261116-01','NODE-2','KSR-SLM-01','Budi Santoso'    ,'MBR-0091','TUNAI',100000, 1200,104000, 5200, 98800,CONCAT(CURDATE(),' 14:10:02'),1,'VALID'),
+  ('TRX-BTL-20261116-01','NODE-3','KSR-BTL-01','Sari Wulandari'  ,NULL      ,'QRIS',140000,    0,140000,    0,140000,CONCAT(CURDATE(),' 13:45:12'),1,'VALID'),
+  ('TRX-KPR-20261116-01','NODE-4',NULL       ,'Kasir Wates'     ,'MBR-0093','TUNAI',120000, 9800,116000, 5800,110200,CONCAT(CURDATE(),' 12:30:40'),1,'VALID'),
+  ('TRX-GKD-20261116-01','NODE-5',NULL       ,'Kasir Wonosari'  ,NULL      ,'QRIS',116000,    0,116000,    0,116000,CONCAT(CURDATE(),' 11:20:15'),1,'VALID'),
+  ('TRX-YK-20261116-01' ,'NODE-1',NULL       ,'Outlet Umbulharjo','MBR-0092','QRIS',133000,    0,140000, 7000,133000,CONCAT(CURDATE(),' 10:05:00'),1,'VALID');
 
 INSERT INTO detail_transaksi (no_struk, barcode, nama, origin, qty, harga_jual, subtotal) VALUES
   ('TRX-SLM-20261116-01','8991001','Beras Rojolele 5kg'        ,'UMKM Desa',1, 70000,  70000),
@@ -368,30 +368,30 @@ INSERT INTO detail_transaksi (no_struk, barcode, nama, origin, qty, harga_jual, 
 
 -- Antrean mutasi darurat dari supervisor (menunggu eksekusi admin pusat)
 INSERT INTO mutasi_request (src_node, dst_node, barcode, nama, qty, note, status, waktu, requested_by) VALUES
-  ('NODE-1','NODE-2','8991001','Beras Rojolele 5kg',50,'Stok lokal Sleman tersisa 12 karung','PENDING','2026-11-16 13:50:00','SPV-SLM-01');
+  ('NODE-1','NODE-2','8991001','Beras Rojolele 5kg',50,'Stok lokal Sleman tersisa 12 karung','PENDING',CONCAT(CURDATE(),' 13:50:00'),'SPV-SLM-01');
 
 -- Antrean void (menunggu PIN supervisor 123456)
 INSERT INTO void_request (no_struk, cabang_kode, kasir_kode, kasir_nama, nominal, alasan, status, requested_at) VALUES
-  ('TRX-SLM-20261116-01','NODE-2','KSR-SLM-01','Budi Santoso',98800,'Salah input kuantitas minyak goreng','PENDING','2026-11-16 14:12:30');
+  ('TRX-SLM-20261116-01','NODE-2','KSR-SLM-01','Budi Santoso',98800,'Salah input kuantitas minyak goreng','PENDING',CONCAT(CURDATE(),' 14:12:30'));
 
 -- Riwayat broadcast harga terakhir (katalog 68.000 -> 70.000, ACK 5/5 node)
 INSERT INTO broadcast_harga (barcode, nama, harga_lama, harga_baru, sumber, waktu, oleh) VALUES
-  ('8991001','Beras Rojolele 5kg',68000,70000,'BROADCAST','2026-11-16 06:12:04','ADM-YK-01');
+  ('8991001','Beras Rojolele 5kg',68000,70000,'BROADCAST',CONCAT(CURDATE(),' 06:12:04'),'ADM-YK-01');
 
 -- Contoh outbox event (menunggu dikirim ke NODE-2)
 INSERT INTO outbox_sync (agregat, agregat_id, cabang_kode, payload, status, created_at, sent_at) VALUES
-  ('BROADCAST','8991001','NODE-2','{"tipe":"BROADCAST_HARGA","barcode":"8991001","harga_baru":70000}','NEW','2026-11-16 06:12:04',NULL);
+  ('BROADCAST','8991001','NODE-2','{"tipe":"BROADCAST_HARGA","barcode":"8991001","harga_baru":70000}','NEW',CONCAT(CURDATE(),' 06:12:04'),NULL);
 
 -- Riwayat inbound PO awal
 INSERT INTO inbound_po (no_po, no_sj, supplier_id, supplier_nama, barcode, nama, total_datang, rusak, waktu, oleh) VALUES
-  ('PO-202611-009','SJ-881920',1,'PT Sembako Nusantara','8991001','Beras Rojolele 5kg',100,2,'2026-11-16 09:30:00','ADM-YK-01');
+  ('PO-202611-009','SJ-881920',1,'PT Sembako Nusantara','8991001','Beras Rojolele 5kg',100,2,CONCAT(CURDATE(),' 09:30:00'),'ADM-YK-01');
 
 -- Jejak audit awal
 INSERT INTO audit_log (waktu, aktor_kode, aktor_nama, tipe, detail, node) VALUES
-  ('2026-11-16 14:35:10','KSR-SLM-01','Budi Santoso','POS_TRX'   ,'Transaksi TRX-SLM-20261116-01 (Rp 98.800) tersinkron ke Master Hub.','NODE-2'),
-  ('2026-11-16 13:50:22','SPV-SLM-01','Hendro, S.E.','MUTASI_REQ','Pengajuan mutasi 50 Beras Rojolele 5kg dari Node 1 ke Node 2.','NODE-1'),
-  ('2026-11-16 09:30:00','ADM-YK-01' ,'Rian Pratama','INBOUND_PO','PO-202611-009 diterima di Umbulharjo: 98 lolos uji fisik, 2 retur.','NODE-1'),
-  ('2026-11-16 06:12:04','ADM-YK-01' ,'Rian Pratama','BROADCAST_HARGA','Harga 8991001 Beras Rojolele 5kg disiarkan 68.000 -> 70.000 ke 5 node.','NODE-1');
+  (CONCAT(CURDATE(),' 14:35:10'),'KSR-SLM-01','Budi Santoso','POS_TRX'   ,'Transaksi TRX-SLM-20261116-01 (Rp 98.800) tersinkron ke Master Hub.','NODE-2'),
+  (CONCAT(CURDATE(),' 13:50:22'),'SPV-SLM-01','Hendro, S.E.','MUTASI_REQ','Pengajuan mutasi 50 Beras Rojolele 5kg dari Node 1 ke Node 2.','NODE-1'),
+  (CONCAT(CURDATE(),' 09:30:00'),'ADM-YK-01' ,'Rian Pratama','INBOUND_PO','PO-202611-009 diterima di Umbulharjo: 98 lolos uji fisik, 2 retur.','NODE-1'),
+  (CONCAT(CURDATE(),' 06:12:04'),'ADM-YK-01' ,'Rian Pratama','BROADCAST_HARGA','Harga 8991001 Beras Rojolele 5kg disiarkan 68.000 -> 70.000 ke 5 node.','NODE-1');
 
 -- Selesai. mutasi_stok sengaja kosong saat seed: diisi runtime oleh koordinator
 -- 2PC backend/src/services/2pc.service.js (PENDING -> PREPARED -> COMMITTED/ABORTED).

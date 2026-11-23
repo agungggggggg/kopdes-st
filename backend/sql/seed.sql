@@ -79,7 +79,14 @@ INSERT INTO mutasi_request (src_node, dst_node, barcode, nama, qty, note, status
 INSERT INTO inbound_po (no_po, no_sj, supplier_id, supplier_nama, barcode, nama, total_datang, rusak, waktu, oleh) VALUES
   ('PO-202611-009','SJ-881920',1,'PT Sembako Nusantara','8991001','Beras Rojolele 5kg',100,2,CONCAT(CURDATE(),' 09:30:00'),'ADM-YK-01');
 
+INSERT INTO broadcast_harga (barcode, nama, harga_lama, harga_baru, sumber, waktu, oleh) VALUES
+  ('8991001','Beras Rojolele 5kg',68000,70000,'BROADCAST',CONCAT(CURDATE(),' 06:12:04'),'ADM-YK-01');
+
+INSERT INTO outbox_sync (agregat, agregat_id, cabang_kode, payload, status, created_at, sent_at) VALUES
+  ('BROADCAST','8991001','NODE-2','{"tipe":"BROADCAST_HARGA","barcode":"8991001","harga_baru":70000}','NEW',CONCAT(CURDATE(),' 06:12:04'),NULL);
+
 INSERT INTO audit_log (waktu, aktor_kode, aktor_nama, tipe, detail, node) VALUES
   (CONCAT(CURDATE(),' 14:35:10'),'KSR-SLM-01','Budi Santoso','POS_TRX','Transaksi TRX-SLM-20261116-01 (Rp 98.800) tersinkron ke Master Hub.','NODE-2'),
   (CONCAT(CURDATE(),' 13:50:22'),'SPV-SLM-01','Hendro, S.E.','MUTASI_REQ','Pengajuan mutasi 50 Beras Rojolele 5kg dari Node 1 ke Node 2 (Depok Sleman).','NODE-1'),
-  (CONCAT(CURDATE(),' 09:30:00'),'ADM-YK-01','Rian Pratama','INBOUND_PO','PO-202611-009 diterima di Umbulharjo: 98 lolos uji fisik, 2 retur.','NODE-1');
+  (CONCAT(CURDATE(),' 09:30:00'),'ADM-YK-01','Rian Pratama','INBOUND_PO','PO-202611-009 diterima di Umbulharjo: 98 lolos uji fisik, 2 retur.','NODE-1'),
+  (CONCAT(CURDATE(),' 06:12:04'),'ADM-YK-01','Rian Pratama','BROADCAST_HARGA','Harga 8991001 Beras Rojolele 5kg disiarkan 68.000 -> 70.000 ke 5 node.','NODE-1');

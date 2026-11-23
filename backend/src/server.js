@@ -6,10 +6,13 @@
 // =====================================================================
 require('dotenv').config();
 
+const fs = require('fs');
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
-const { pool } = require('./config/db');
+const { isDistributedMode, closeAllPools } = require('./config/db');
 const { authRequired } = require('./middleware/auth');
+const outboxWorker = require('./services/outbox.worker');
 
 const app = express();
 app.use(cors());                      // demo TA: API dibuka utk frontend lokal
@@ -19,7 +22,13 @@ const api = express.Router();
 
 // --- Healthcheck publik: pengecekan node hidup ---
 api.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'kopdes-mart-backend', node: 'NODE-1', time: new Date().toISOString() });
+  res.json({
+    status: 'ok',
+    service: 'kopdes-mart-backend',
+    node: 'NODE-1',
+    db_mode: isDistributedMode() ? 'distributed-5node' : 'single',
+    time: new Date().toISOString(),
+  });
 });
 
 // --- Router auth: login publik; /auth/me menjaga dirinya sendiri ---
@@ -41,6 +50,20 @@ api.use((req, res) => {
 
 app.use('/api', api);
 
+// --- Sajikan frontend/dist secara statis bila sudah di-build (1 server terpadu) ---
+const frontendDist = path.resolve(__dirname, '../../frontend/dist');
+const indexHtml = path.join(frontendDist, 'index.html');
+const hasFrontendDist = fs.existsSync(indexHtml);
+if (hasFrontendDist) {
+  app.use(express.static(frontendDist));
+  app.use((req, res, next) => {
+    if (req.method === 'GET' && !req.path.startsWith('/api')) {
+      return res.sendFile(indexHtml);
+    }
+    return next();
+  });
+}
+
 // --- Error handler terpusat: HttpError(4xx) / tak terduga (500) -> {error:{message,...}} ---
 app.use((err, req, res, next) => {
   if (res.headersSent) return;
@@ -55,13 +78,19 @@ app.use((err, req, res, next) => {
 
 const PORT = Number(process.env.PORT || 3000);
 app.listen(PORT, () => {
-  console.log(`[kopdes-mart] API berjalan di http://localhost:${PORT}/api - Master Hub NODE-1`);
+  if (hasFrontendDist) {
+    console.log(`[kopdes-mart] Server terpadu (UI + API) berjalan di http://localhost:${PORT} - Master Hub NODE-1`);
+  } else {
+    console.log(`[kopdes-mart] API berjalan di http://localhost:${PORT}/api - Master Hub NODE-1`);
+  }
+  outboxWorker.start();
 });
 
-// Tutup pool koneksi MySQL dgn rapi saat proses dihentikan (Ctrl+C / SIGTERM)
+// Tutup seluruh pool koneksi MySQL dgn rapi saat proses dihentikan (Ctrl+C / SIGTERM)
 async function shutdown() {
+  outboxWorker.stop();
   try {
-    await pool.end();
+    await closeAllPools();
   } finally {
     process.exit(0);
   }
