@@ -1,16 +1,16 @@
-﻿// Ilustrasi belanja warga pada halaman login â€” SVG disalin setia dari index.html referensi.
+// Ilustrasi belanja warga pada halaman login — SVG disalin setia dari index.html referensi.
 export default function LoginIllustration() {
   return (
-    <div className="relative w-full max-w-[470px] aspect-[1.12/1] flex items-center justify-center select-none">
+    <div className="relative w-full max-w-[560px] aspect-[1.12/1] flex items-center justify-center select-none">
       <svg viewBox="0 0 560 500" className="w-full h-full overflow-visible" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <defs>
                             <linearGradient id="blobOuterGrad" x1="60" y1="60" x2="490" y2="450" gradientUnits="userSpaceOnUse">
-                                <stop offset="0%" stopColor="#FAD4D6"/>
-                                <stop offset="100%" stopColor="#F29EA3"/>
+                                <stop offset="0%" stopColor="#F0989E"/>
+                                <stop offset="100%" stopColor="#DC6F78"/>
                             </linearGradient>
                             <linearGradient id="blobInnerGrad" x1="120" y1="100" x2="420" y2="400" gradientUnits="userSpaceOnUse">
                                 <stop offset="0%" stopColor="#FDECEC"/>
-                                <stop offset="100%" stopColor="#F9C5C8"/>
+                                <stop offset="100%" stopColor="#F7BCC0"/>
                             </linearGradient>
                             <linearGradient id="bagGrad" x1="210" y1="170" x2="335" y2="355" gradientUnits="userSpaceOnUse">
                                 <stop offset="0%" stopColor="#F6D5A8"/>

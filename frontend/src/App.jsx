@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
-import { WifiOff } from 'lucide-react';
+import { Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from './auth.jsx';
 import { NodesProvider, metaOf, useNodes } from './nodes.jsx';
 import { useToast } from './components/Toaster.jsx';
@@ -11,6 +11,7 @@ import Pos from './pages/Pos.jsx';
 import Supervisor from './pages/Supervisor.jsx';
 import Admin from './pages/Admin.jsx';
 import Manajer from './pages/Manajer.jsx';
+import Panduan from './pages/Panduan.jsx';
 
 const PAGE_TITLES = {
   '/pos': 'Kasir POS',
@@ -50,11 +51,26 @@ function AppShell() {
   const [admTab, setAdmTab] = useState('katalog');
   const [memberOpen, setMemberOpen] = useState(false);
   const [dashNonce, setDashNonce] = useState(0);
+  const [togglingOnline, setTogglingOnline] = useState(false);
 
   const route = loc.pathname;
   const kode = user?.cabang_kode || null;
   const meta = kode ? metaOf(kode) : { nama: '', region: '', terminal: '' };
   const nodeOnline = kode ? isOnline(kode) : true;
+
+  const handleToggleOnline = (online) => {
+    if (togglingOnline) return;
+    setTogglingOnline(true);
+    toggleOnline(online)
+      .then(() => {
+        // Antrean offline lokal TIDAK otomatis ditandai synced di sini;
+        // sinkronisasi dilakukan manual lewat tombol "Sync Antrean" di /pos (atau Auto-Sync bila aktif).
+        if (online) toast(`Koneksi ${kode} kembali ONLINE.`, 'success');
+        else toast('Koneksi pusat terputus. Kasir tetap berjalan di database lokal (Store-and-Forward).', 'warning');
+      })
+      .catch((err) => toast(err?.message || 'Perubahan status node gagal.', 'error'))
+      .finally(() => setTogglingOnline(false));
+  };
 
   // Tutup drawer mobile saat pindah route
   useEffect(() => {
@@ -80,7 +96,7 @@ function AppShell() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div id="app-shell" className="min-h-screen bg-white flex flex-col lg:flex-row">
+    <div id="app-shell" className="min-h-screen bg-[#f7f7f8] flex flex-col lg:flex-row">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div id="sidebar-backdrop" onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-slate-900/40 z-30 lg:hidden" />
@@ -114,37 +130,44 @@ function AppShell() {
           pageTitle={PAGE_TITLES[route] || 'Kopdes Mart DIY'}
           isOnline={nodeOnline}
           pending={pending}
-          onToggleOnline={(online) => {
-            toggleOnline(online)
-              .then(() => {
-                // Antrean offline lokal TIDAK otomatis ditandai synced di sini;
-                // sinkronisasi dilakukan manual lewat tombol "Sync Antrean" di /pos.
-                if (online) toast(`Koneksi ${kode} kembali ONLINE.`, 'success');
-                else toast('Koneksi pusat terputus. Kasir tetap berjalan di database lokal (Store-and-Forward).', 'warning');
-              })
-              .catch((err) => toast(err?.message || 'Perubahan status node gagal.', 'error'));
-          }}
+          isToggling={togglingOnline}
+          onToggleOnline={handleToggleOnline}
           onOpenSidebar={() => setSidebarOpen(true)}
         />
 
-        {/* Banner Mode Offline Store-and-Forward (khusus kasir /pos) */}
-        {route === '/pos' && !nodeOnline && (
-          <div id="offline-banner" className="bg-amber-50 border-b border-amber-300 px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-950">
-            <div className="flex items-center gap-2 font-semibold">
-              <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
-              <span>
-                <strong>Mode Offline Store-and-Forward Aktif:</strong> Transaksi kasir tetap berjalan di database lokal (
-                <span id="offline-banner-count" className="font-mono font-extrabold">{pending}</span> antrean menunggu sinkronisasi).
+        {/* Strip Status Koneksi POS dengan tinggi tetap (min-h-[54px]) untuk mencegah layout shift saat toggle Online/Offline */}
+        {route === '/pos' && (
+          !nodeOnline ? (
+            <div id="offline-banner" className="min-h-[54px] bg-amber-50 border-b border-amber-300 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-amber-950">
+              <div className="flex items-center gap-2 font-semibold">
+                <WifiOff className="w-4 h-4 text-amber-700 shrink-0" />
+                <span>
+                  <strong>Mode Offline Store-and-Forward Aktif:</strong> Transaksi kasir tetap berjalan di database lokal (
+                  <span id="offline-banner-count" className="font-mono font-extrabold tabular-nums">{pending}</span> antrean menunggu sinkronisasi).
+                </span>
+              </div>
+              <button
+                type="button"
+                disabled={togglingOnline}
+                onClick={() => handleToggleOnline(true)}
+                className="px-4 py-2 rounded-lg bg-amber-900 hover:bg-amber-950 active:scale-[0.98] cursor-pointer disabled:opacity-50 disabled:pointer-events-none text-white font-bold transition-all"
+              >
+                {togglingOnline ? 'Menghubungkan...' : 'Pulihkan Koneksi'}
+              </button>
+            </div>
+          ) : (
+            <div className="min-h-[54px] bg-emerald-50/50 border-b border-emerald-200/70 px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-3 text-xs text-emerald-900">
+              <div className="flex items-center gap-2 font-medium">
+                <Wifi className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>
+                  <strong>Terhubung ke Master Hub ({kode}):</strong> Transaksi dan pemotongan stok tersinkronisasi real-time.
+                </span>
+              </div>
+              <span className="font-mono text-[11px] font-bold text-emerald-700 tabular-nums">
+                Antrean Lokal: {pending}
               </span>
             </div>
-            <button
-              type="button"
-              onClick={() => toggleOnline(true)}
-              className="px-3 py-1 rounded-lg bg-amber-900 text-white font-bold hover:bg-amber-950"
-            >
-              Pulihkan Koneksi
-            </button>
-          </div>
+          )
         )}
 
         <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
@@ -158,6 +181,8 @@ function AppShell() {
 export default function App() {
   return (
     <Routes>
+      <Route path="/" element={<Navigate to="/panduan" replace />} />
+      <Route path="/panduan" element={<Panduan />} />
       <Route path="/login" element={<Login />} />
       <Route element={<AppShell />}>
         <Route

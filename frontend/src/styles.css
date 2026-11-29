@@ -28,6 +28,13 @@ body {
     background: #94A3B8;
 }
 
+.panduan-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+}
+.panduan-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+}
+
 .thermal-paper {
     background: #FFFFFF;
     box-shadow: 0 20px 35px -10px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(226, 232, 240, 1);
@@ -52,6 +59,21 @@ body {
         top: 0;
         width: 100%;
         box-shadow: none !important;
+    }
+    #panduan-printable,
+    #panduan-printable * {
+        visibility: visible;
+    }
+    #panduan-printable {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        padding: 16px !important;
+        background: #FFFFFF !important;
+    }
+    .panduan-no-print {
+        display: none !important;
     }
 }
 

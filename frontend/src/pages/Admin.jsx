@@ -364,7 +364,15 @@ export default function Admin() {
   }, [products]);
 
   const stripCls = (st) =>
-    `p-3 rounded-xl border text-xs ${st === 'active' ? 'border-brand-red bg-brand-soft/60' : st === 'ok' ? 'border-emerald-200 bg-emerald-50' : st === 'fail' ? 'border-red-200 bg-brand-soft' : 'border-slate-200 bg-white'}`;
+    `p-3 rounded-xl border text-xs shadow-[0_1px_4px_rgba(15,23,42,0.03)] ${
+      st === 'active'
+        ? 'border-[#d61f26] bg-red-50/60'
+        : st === 'ok'
+          ? 'border-emerald-200 bg-emerald-50/70'
+          : st === 'fail'
+            ? 'border-red-300 bg-red-50'
+            : 'border-slate-200/90 bg-white'
+    }`;
 
   const totalNodes = nodes.length || 5;
   const onlineCount = nodes.length ? nodes.filter((n) => n.online !== false).length : totalNodes;
@@ -375,19 +383,34 @@ export default function Admin() {
     <section id="view-admin-gudang" className="space-y-6 fade-in">
       {/* Pane 1: Master Katalog Produk */}
       <div id="adm-pane-katalog" className={tab === 'katalog' ? 'space-y-4' : 'hidden'}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900">Master Katalog Produk Induk Se-DIY</h2>
-            <p className="text-xs text-slate-500">Tambah, ubah, atau hapus katalog produk yang direplikasi penuh ke 5 gerai.</p>
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318]" />
+          <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-[#d61f26] text-white font-mono text-[9.5px] font-extrabold">
+                  ADM 01
+                </span>
+                <h2 className="text-base font-extrabold text-slate-900">Master Katalog Produk Induk Se-DIY</h2>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Tambah, ubah, atau hapus katalog produk yang direplikasi penuh ke 5 gerai.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => openProdModal(null)}
+              className="px-4 py-2 rounded-xl bg-[#d61f26] hover:bg-[#b91920] text-white text-xs font-extrabold shadow-sm transition-colors"
+            >
+              + Tambah Produk
+            </button>
           </div>
-          <button type="button" onClick={() => openProdModal(null)} className="px-4 py-2 rounded-xl bg-brand-red hover:bg-brand-redHover text-white text-xs font-extrabold">
-            + Tambah Produk
-          </button>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAFAFA] border-b border-slate-200 text-slate-500 font-bold">
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[10px] font-extrabold uppercase tracking-wider">
                 <th className="py-3 px-4">Barcode</th>
                 <th className="py-3 px-4">Nama Produk</th>
                 <th className="py-3 px-4 text-right">Harga Beli</th>
@@ -397,22 +420,34 @@ export default function Admin() {
             </thead>
             <tbody id="table-adm-katalog" className="divide-y divide-slate-100">
               {products.map((p) => (
-                <tr key={p.barcode} className="hover:bg-slate-50">
-                  <td className="py-3 px-4 font-mono font-bold text-slate-700">{p.barcode}</td>
+                <tr key={p.barcode} className="hover:bg-slate-50/70">
+                  <td className="py-3 px-4">
+                    <span className="px-2 py-0.5 rounded border border-red-100 bg-red-50/70 font-mono text-[10.5px] font-bold text-[#c81e25]">
+                      {p.barcode}
+                    </span>
+                  </td>
                   <td className="py-3 px-4 font-bold text-slate-900">
                     {p.nama}{' '}
                     <span className="text-[11px] font-normal text-slate-400">({p.kategori} · {p.satuan})</span>
-                    <span className={`ml-1.5 px-1.5 py-0.5 rounded text-[10px] font-bold ${p.origin === 'UMKM Desa' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
+                    <span className={`ml-1.5 px-1.5 py-0.5 rounded border text-[10px] font-bold ${p.origin === 'UMKM Desa' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-slate-100 border-slate-200 text-slate-600'}`}>
                       {p.origin}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right font-mono text-slate-600">{formatRp(p.hpp)}</td>
-                  <td className="py-3 px-4 text-right font-mono font-extrabold text-brand-red">{formatRp(p.harga_jual)}</td>
-                  <td className="py-3 px-4 text-right space-x-1">
-                    <button type="button" onClick={() => openProdModal(p)} className="px-2.5 py-1 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100">
+                  <td className="py-3 px-4 text-right font-mono font-extrabold text-[#c81e25]">{formatRp(p.harga_jual)}</td>
+                  <td className="py-3 px-4 text-right space-x-1.5">
+                    <button
+                      type="button"
+                      onClick={() => openProdModal(p)}
+                      className="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
                       Edit
                     </button>
-                    <button type="button" onClick={() => deleteProduct(p.barcode)} className="px-2.5 py-1 rounded-lg border border-red-200 text-brand-red text-xs font-bold hover:bg-brand-soft">
+                    <button
+                      type="button"
+                      onClick={() => deleteProduct(p.barcode)}
+                      className="px-2.5 py-1 rounded-lg border border-red-200 bg-red-50/70 text-[#b91c1c] text-xs font-bold hover:bg-red-100"
+                    >
                       Hapus
                     </button>
                   </td>
@@ -430,19 +465,34 @@ export default function Admin() {
 
       {/* Pane 2: Broadcast Update Harga Serentak */}
       <div id="adm-pane-broadcast" className={tab === 'broadcast' ? 'space-y-4' : 'hidden'}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-base font-extrabold text-slate-900">Broadcast Update Harga Serentak ke 5 Wilayah</h2>
-            <p className="text-xs text-slate-500">Distribusi harga baru langsung ke seluruh terminal POS tanpa henti layanan.</p>
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318]" />
+          <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-[#d61f26] text-white font-mono text-[9.5px] font-extrabold">
+                  ADM 02
+                </span>
+                <h2 className="text-base font-extrabold text-slate-900">Broadcast Update Harga Serentak ke 5 Wilayah</h2>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Distribusi harga baru langsung ke seluruh terminal POS tanpa henti layanan.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={broadcastAll}
+              className="px-4 py-2 rounded-xl bg-[#48090e] hover:bg-[#5f0d14] text-white text-xs font-extrabold shadow-sm transition-colors"
+            >
+              Broadcast Semua Harga ({onlineCount}/{totalNodes} Node Online)
+            </button>
           </div>
-          <button type="button" onClick={broadcastAll} className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold">
-            Broadcast Semua Harga ({onlineCount}/{totalNodes} Node Online)
-          </button>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-[#FAFAFA] border-b border-slate-200 text-slate-500 font-bold">
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[10px] font-extrabold uppercase tracking-wider">
                 <th className="py-3 px-4">Barcode</th>
                 <th className="py-3 px-4">Nama Produk</th>
                 <th className="py-3 px-4 text-right">Harga Jual Aktif</th>
@@ -459,18 +509,22 @@ export default function Admin() {
                     .filter(Boolean)
                 );
                 const pendingCount = pendingNodes.size;
-                let badgeCls = 'bg-emerald-50 text-emerald-700';
+                let badgeCls = 'border-emerald-200 bg-emerald-50 text-emerald-700';
                 let badgeText = `${totalNodes}/${totalNodes} Node Tersinkron`;
                 if (pendingCount > 0) {
-                  badgeCls = 'bg-amber-100 text-amber-900';
+                  badgeCls = 'border-amber-200 bg-amber-50 text-amber-800';
                   badgeText = `${Math.max(1, totalNodes - pendingCount)}/${totalNodes} Tersinkron (${pendingCount} Pending)`;
                 } else if (onlineCount < totalNodes) {
-                  badgeCls = 'bg-amber-100 text-amber-900';
+                  badgeCls = 'border-amber-200 bg-amber-50 text-amber-800';
                   badgeText = `${onlineCount}/${totalNodes} Node Online`;
                 }
                 return (
-                  <tr key={p.barcode}>
-                    <td className="py-3 px-4 font-mono font-bold">{p.barcode}</td>
+                  <tr key={p.barcode} className="hover:bg-slate-50/70">
+                    <td className="py-3 px-4">
+                      <span className="px-2 py-0.5 rounded border border-red-100 bg-red-50/70 font-mono text-[10.5px] font-bold text-[#c81e25]">
+                        {p.barcode}
+                      </span>
+                    </td>
                     <td className="py-3 px-4 font-bold text-slate-900">{p.nama}</td>
                     <td className="py-3 px-4 text-right">
                       <input
@@ -479,17 +533,25 @@ export default function Admin() {
                         value={priceDrafts[p.barcode] ?? p.harga_jual}
                         onChange={(e) => setPriceDrafts((d) => ({ ...d, [p.barcode]: e.target.value }))}
                         aria-label={`Harga jual ${p.nama}`}
-                        className="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-right font-mono font-extrabold text-brand-red focus:outline-none focus:border-brand-red"
+                        className="w-28 px-2.5 py-1 rounded-lg border border-slate-300 text-right font-mono font-extrabold text-[#c81e25] focus:outline-none focus:border-[#d61f26]"
                       />
                     </td>
                     <td className="py-3 px-4 text-center">
-                      <span className={`px-2.5 py-0.5 rounded-full font-mono text-[11px] font-bold ${badgeCls}`}>{badgeText}</span>
+                      <span className={`px-2.5 py-0.5 rounded-full border font-mono text-[10.5px] font-bold ${badgeCls}`}>{badgeText}</span>
                     </td>
-                    <td className="py-3 px-4 text-right space-x-1">
-                      <button type="button" onClick={() => broadcastOne(p)} className="px-3 py-1 rounded-lg bg-brand-red text-white text-xs font-bold">
+                    <td className="py-3 px-4 text-right space-x-1.5">
+                      <button
+                        type="button"
+                        onClick={() => broadcastOne(p)}
+                        className="px-3 py-1 rounded-lg bg-[#d61f26] hover:bg-[#b91920] text-white text-xs font-bold transition-colors"
+                      >
                         Broadcast
                       </button>
-                      <button type="button" onClick={() => openProdModal(p)} className="px-3 py-1 rounded-lg border border-slate-300 text-xs font-bold hover:bg-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => openProdModal(p)}
+                        className="px-3 py-1 rounded-lg border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50"
+                      >
                         Ubah Harga
                       </button>
                     </td>
@@ -499,46 +561,54 @@ export default function Admin() {
             </tbody>
           </table>
         </div>
+
         {/* Riwayat broadcast harga */}
-        <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-          <h3 className="text-sm font-extrabold text-slate-900">Riwayat Broadcast Update Harga</h3>
+        <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+          <h3 className="text-sm font-extrabold text-slate-900 pb-2 border-b border-slate-100">
+            Riwayat Broadcast Update Harga
+          </h3>
           <div className="space-y-2">
             {broadcasts.length === 0 && <p className="text-xs text-slate-400">Belum ada riwayat broadcast.</p>}
             {broadcasts.map((b, i) => (
-              <div key={b.id || i} className="p-3 rounded-xl border border-slate-200 bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div key={b.id || i} className="p-3 rounded-xl border border-slate-200/80 bg-[#fcfcfc] flex flex-wrap items-center justify-between gap-2 text-xs">
                 <div>
                   <p className="font-bold text-slate-900">
-                    <span className="font-mono text-slate-400 mr-1.5">{b.barcode}</span>
+                    <span className="px-1.5 py-0.5 rounded border border-red-100 bg-red-50/70 font-mono text-[10px] font-bold text-[#c81e25] mr-1.5">
+                      {b.barcode}
+                    </span>
                     {b.nama || ''}
                   </p>
-                  <p className="font-mono text-[11px] text-slate-500">
+                  <p className="font-mono text-[11px] text-slate-500 mt-1">
                     {formatRp(b.harga_lama ?? 0)} &rarr; {formatRp(b.harga_baru ?? b.harga_jual ?? 0)} {b.waktu ? `• ${b.waktu}` : ''}
                   </p>
                 </div>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-mono text-[10px] font-bold">OUTBOX 5 NODE</span>
+                <span className="px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 font-mono text-[10px] font-bold">
+                  OUTBOX 5 NODE
+                </span>
               </div>
             ))}
           </div>
         </div>
+
         {/* Monitor Transactional Outbox & Worker Daemon */}
-        <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-100">
             <div>
               <h3 className="text-sm font-extrabold text-slate-900">Monitor Transactional Outbox &amp; Worker Daemon</h3>
-              <p className="text-[11px] text-slate-500">
-                Antrean replikasi asinkron antar database fisik (<code>outbox_sync</code>).
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Antrean replikasi asinkron antar database fisik (<code className="px-1 py-0.5 rounded bg-red-50 text-[#c81e25] font-mono">outbox_sync</code>).
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-              <span className="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-bold">NEW: {outbox?.stats?.new_count ?? 0}</span>
-              <span className="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-bold">SENT: {outbox?.stats?.sent_count ?? 0}</span>
-              <span className={`px-2.5 py-1 rounded-lg font-bold ${workerStats?.active ? 'bg-slate-900 text-white' : 'bg-slate-200 text-slate-700'}`}>
+              <span className="px-2.5 py-1 rounded-full border border-amber-200 bg-amber-50 text-amber-800 font-bold">NEW: {outbox?.stats?.new_count ?? 0}</span>
+              <span className="px-2.5 py-1 rounded-full border border-emerald-200 bg-emerald-50 text-emerald-700 font-bold">SENT: {outbox?.stats?.sent_count ?? 0}</span>
+              <span className={`px-2.5 py-1 rounded-full font-bold ${workerStats?.active ? 'bg-[#48090e] text-white' : 'bg-slate-200 text-slate-700'}`}>
                 Worker: {workerStats?.active ? `Aktif · Poll ${Math.round((workerStats.poll_ms || 5000) / 1000)}d` : 'Nonaktif'}
               </span>
               <button
                 type="button"
                 onClick={loadOutbox}
-                className="px-2.5 py-1 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 font-sans font-bold text-slate-700"
+                className="px-3 py-1 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 font-sans font-bold text-slate-700 transition-colors"
               >
                 Refresh Outbox
               </button>
@@ -556,13 +626,13 @@ export default function Admin() {
           <div className="space-y-1.5">
             {outbox.items.length === 0 && <p className="text-xs text-slate-400">Belum ada event outbox.</p>}
             {outbox.items.slice(0, 8).map((ev) => (
-              <div key={ev.id} className="px-3 py-2 rounded-xl border border-slate-200 bg-[#FAFAFA] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
+              <div key={ev.id} className="px-3 py-2 rounded-xl border border-slate-200/80 bg-[#fcfcfc] flex flex-wrap items-center justify-between gap-2 text-xs font-mono">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-bold text-slate-800">{ev.agregat}</span>
                   <span className="text-slate-500">{ev.agregat_id}</span>
-                  <span className="px-1.5 py-0.5 rounded bg-slate-200/70 text-slate-700 text-[10px] font-bold">{ev.cabang_kode || 'ALL'}</span>
+                  <span className="px-1.5 py-0.5 rounded border border-red-100 bg-red-50/70 text-[#c81e25] text-[10px] font-bold">{ev.cabang_kode || 'ALL'}</span>
                 </div>
-                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${ev.status === 'SENT' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-900'}`}>
+                <span className={`px-2.5 py-0.5 rounded-full border text-[10px] font-bold ${ev.status === 'SENT' ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-amber-50 border-amber-200 text-amber-800'}`}>
                   {ev.status}
                 </span>
               </div>
@@ -573,16 +643,32 @@ export default function Admin() {
 
       {/* Pane 3: Matriks Stok 5 Wilayah DIY */}
       <div id="adm-pane-matriks" className={tab === 'matriks' ? 'space-y-4' : 'hidden'}>
-        <div>
-          <h2 className="text-base font-extrabold text-slate-900">Matriks Stok Fisik 5 Wilayah DIY</h2>
-          <p className="text-xs text-slate-500">Perbandingan persediaan Gudang Pusat Umbulharjo vs 4 gerai kabupaten.</p>
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden">
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318]" />
+          <div className="p-5 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded bg-[#d61f26] text-white font-mono text-[9.5px] font-extrabold">
+                  ADM 03
+                </span>
+                <h2 className="text-base font-extrabold text-slate-900">Matriks Stok Fisik 5 Wilayah DIY</h2>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                Perbandingan persediaan Gudang Pusat Umbulharjo vs 4 gerai kabupaten.
+              </p>
+            </div>
+            <span className="px-3 py-1 rounded-full border border-slate-200 bg-slate-50 text-[10px] font-semibold text-slate-600">
+              5 Wilayah DIY
+            </span>
+          </div>
         </div>
-        <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
+
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)]">
           <table className="w-full text-left border-collapse text-xs tabular-nums">
             <thead>
-              <tr className="bg-[#FAFAFA] border-b border-slate-200 text-slate-500 font-bold">
+              <tr className="bg-slate-50 border-b border-slate-200 text-slate-500 font-mono text-[10px] font-extrabold uppercase tracking-wider">
                 <th className="py-3 px-4">Produk</th>
-                <th className="py-3 px-4 text-center bg-brand-soft/60 text-brand-maroon">Pusat YK</th>
+                <th className="py-3 px-4 text-center bg-red-50/70 text-[#b91c1c]">Pusat YK</th>
                 <th className="py-3 px-4 text-center">Sleman</th>
                 <th className="py-3 px-4 text-center">Bantul</th>
                 <th className="py-3 px-4 text-center">K. Progo</th>
@@ -595,14 +681,16 @@ export default function Admin() {
                 const cells = ['NODE-1', 'NODE-2', 'NODE-3', 'NODE-4', 'NODE-5'].map((n) => Number(row.stocks?.[n] || 0));
                 const total = row.total != null ? Number(row.total) : cells.reduce((a, b) => a + b, 0);
                 return (
-                  <tr key={row.barcode}>
+                  <tr key={row.barcode} className="hover:bg-slate-50/70">
                     <td className="py-3 px-4">
-                      <span className="font-mono text-slate-400 mr-1.5">{row.barcode}</span>
+                      <span className="px-1.5 py-0.5 rounded border border-red-100 bg-red-50/70 font-mono text-[10px] font-bold text-[#c81e25] mr-2">
+                        {row.barcode}
+                      </span>
                       <strong className="text-slate-900">{row.nama}</strong>
                     </td>
-                    <td className="py-3 px-4 text-center font-mono font-extrabold bg-brand-soft/40 text-brand-maroon">{cells[0]}</td>
+                    <td className="py-3 px-4 text-center font-mono font-extrabold bg-red-50/40 text-[#b91c1c]">{cells[0]}</td>
                     {cells.slice(1).map((v, i) => (
-                      <td key={i} className={`py-3 px-4 text-center font-mono ${v < LOW_STOCK_THRESHOLD ? 'text-brand-red font-bold' : ''}`}>
+                      <td key={i} className={`py-3 px-4 text-center font-mono ${v < LOW_STOCK_THRESHOLD ? 'text-[#d61f26] font-extrabold' : 'text-slate-700'}`}>
                         {v}
                       </td>
                     ))}
@@ -622,60 +710,76 @@ export default function Admin() {
 
       {/* Pane 4: Eksekusi Mutasi Stok 2-Phase Commit (2PC) */}
       <div id="adm-pane-mutasi2pc" className={tab === 'mutasi2pc' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'hidden'}>
-        <form onSubmit={submit2pcForm} className="lg:col-span-5 p-5 rounded-2xl border border-slate-200 bg-white space-y-4">
-          <h3 className="text-sm font-extrabold text-slate-900">Orkestrator Mutasi Stok 2-Phase Commit (2PC)</h3>
-          <div className="grid grid-cols-2 gap-3 text-xs">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700">Simpul Pengirim</label>
-              <select id="adm-2pc-src" value={pcSrc} onChange={(e) => setPcSrc(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                {NODE_ORDER.map((n) => (
-                  <option key={n} value={n}>
-                    {n} ({metaOf(n).region})
+        <form
+          onSubmit={submit2pcForm}
+          className="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden"
+        >
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318]" />
+          <div className="p-5 space-y-4">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-[#d61f26] text-white font-mono text-[9.5px] font-extrabold">
+                ADM 04
+              </span>
+              <h3 className="text-sm font-extrabold text-slate-900">Orkestrator Mutasi Stok 2-Phase Commit (2PC)</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Simpul Pengirim</label>
+                <select id="adm-2pc-src" value={pcSrc} onChange={(e) => setPcSrc(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  {NODE_ORDER.map((n) => (
+                    <option key={n} value={n}>
+                      {n} ({metaOf(n).region})
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Simpul Penerima</label>
+                <select id="adm-2pc-dst" value={pcDst} onChange={(e) => setPcDst(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                  {NODE_ORDER.map((n) => (
+                    <option key={n} value={n}>
+                      {n} ({metaOf(n).region})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="space-y-1 text-xs">
+              <label className="font-bold text-slate-700">Produk</label>
+              <select id="adm-2pc-prod" value={pcProd} onChange={(e) => setPcProd(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                {products.map((p) => (
+                  <option key={p.barcode} value={p.barcode}>
+                    {p.barcode} — {p.nama}
                   </option>
                 ))}
               </select>
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700">Simpul Penerima</label>
-              <select id="adm-2pc-dst" value={pcDst} onChange={(e) => setPcDst(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-                {NODE_ORDER.map((n) => (
-                  <option key={n} value={n}>
-                    {n} ({metaOf(n).region})
-                  </option>
-                ))}
+            <div className="space-y-1 text-xs">
+              <label className="font-bold text-slate-700">Kuantitas Transfer</label>
+              <input type="number" id="adm-2pc-qty" min="1" value={pcQty} onChange={(e) => setPcQty(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+            </div>
+            <div className="space-y-1 text-xs">
+              <label className="font-bold text-slate-700">Skenario Pengujian</label>
+              <select id="adm-2pc-scenario" value={pcScenario} onChange={(e) => setPcScenario(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                <option value="normal">Normal — kedua simpul siaga</option>
+                <option value="timeout">Simpul penerima tidak merespons (timeout)</option>
               </select>
             </div>
+            <button
+              type="submit"
+              id="adm-2pc-run"
+              disabled={pcRunning}
+              className="w-full py-2.5 rounded-xl bg-[#d61f26] hover:bg-[#b91920] text-white text-xs font-extrabold shadow-sm disabled:opacity-60 transition-colors"
+            >
+              Eksekusi Mutasi 2PC
+            </button>
           </div>
-          <div className="space-y-1 text-xs">
-            <label className="font-bold text-slate-700">Produk</label>
-            <select id="adm-2pc-prod" value={pcProd} onChange={(e) => setPcProd(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              {products.map((p) => (
-                <option key={p.barcode} value={p.barcode}>
-                  {p.barcode} — {p.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1 text-xs">
-            <label className="font-bold text-slate-700">Kuantitas Transfer</label>
-            <input type="number" id="adm-2pc-qty" min="1" value={pcQty} onChange={(e) => setPcQty(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-          </div>
-          <div className="space-y-1 text-xs">
-            <label className="font-bold text-slate-700">Skenario Pengujian</label>
-            <select id="adm-2pc-scenario" value={pcScenario} onChange={(e) => setPcScenario(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              <option value="normal">Normal — kedua simpul siaga</option>
-              <option value="timeout">Simpul penerima tidak merespons (timeout)</option>
-            </select>
-          </div>
-          <button type="submit" id="adm-2pc-run" disabled={pcRunning} className="w-full py-2.5 rounded-xl bg-brand-red hover:bg-brand-redHover text-white text-xs font-extrabold disabled:opacity-60">
-            Eksekusi Mutasi 2PC
-          </button>
         </form>
 
         <div className="lg:col-span-7 space-y-4">
-          <div id="adm-2pc-phases" className="grid grid-cols-3 gap-2 text-xs">
+          <div id="adm-2pc-phases" className="grid grid-cols-3 gap-2.5 text-xs">
             <div id="pc-ph-1" className={stripCls(pcStrip[1].state)}>
-              <p className="font-mono text-[10px] font-bold text-slate-500">FASE 1 · PREPARE</p>
+              <p className="font-mono text-[10px] font-bold text-slate-500">FASE 1 &middot; PREPARE</p>
               <p className="font-extrabold text-slate-900 mt-0.5" id="pc-ph1-v">{pcStrip[1].val}</p>
             </div>
             <div id="pc-ph-2" className={stripCls(pcStrip[2].state)}>
@@ -683,24 +787,26 @@ export default function Admin() {
               <p className="font-extrabold text-slate-900 mt-0.5" id="pc-ph2-v">{pcStrip[2].val}</p>
             </div>
             <div id="pc-ph-3" className={stripCls(pcStrip[3].state)}>
-              <p className="font-mono text-[10px] font-bold text-slate-500">FASE 2 · KEPUTUSAN</p>
+              <p className="font-mono text-[10px] font-bold text-slate-500">FASE 2 &middot; KEPUTUSAN</p>
               <p className="font-extrabold text-slate-900 mt-0.5" id="pc-ph3-v">{pcStrip[3].val}</p>
             </div>
           </div>
-          <div className="p-4 rounded-2xl bg-slate-900 text-slate-100 font-mono text-xs space-y-1.5">
-            <p className="text-slate-400 font-bold">// Konsol Protokol Konsensus 2-Phase Commit</p>
+          <div className="p-4 rounded-2xl bg-[#2a0609] border border-[#48090e] text-slate-100 font-mono text-xs space-y-1.5 shadow-sm">
+            <p className="text-red-200/70 font-bold">// Konsol Protokol Konsensus 2-Phase Commit</p>
             <div id="adm-2pc-console" className="space-y-1 text-[11px]">
               {pcConsole.map((l, i) => (
                 <p key={i} className={l.cls}>&gt; {l.text}</p>
               ))}
             </div>
           </div>
-          <div className="p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-            <h3 className="text-sm font-extrabold text-slate-900">Antrean Permintaan Mutasi dari Cabang</h3>
+          <div className="p-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+            <h3 className="text-sm font-extrabold text-slate-900 pb-2 border-b border-slate-100">
+              Antrean Permintaan Mutasi dari Cabang
+            </h3>
             <div id="adm-restock-queue" className="space-y-2">
               {mutQueue.length === 0 && <p className="text-xs text-slate-400">Tidak ada antrean permintaan mutasi dari cabang.</p>}
               {mutQueue.map((m) => (
-                <div key={m.id} className="p-3 rounded-xl border border-slate-200 bg-[#FAFAFA] flex items-center justify-between gap-2 text-xs">
+                <div key={m.id} className="p-3 rounded-xl border border-slate-200/80 bg-[#fcfcfc] flex items-center justify-between gap-2 text-xs">
                   <div>
                     <p className="font-bold text-slate-900">
                       {m.nama} ({m.qty} unit)
@@ -712,7 +818,7 @@ export default function Admin() {
                   <button
                     type="button"
                     onClick={() => run2pc(m.src_node, m.dst_node, m.barcode, m.qty, 'normal', m.id)}
-                    className="px-3 py-1.5 rounded-lg bg-brand-red text-white text-xs font-bold"
+                    className="px-3 py-1.5 rounded-lg bg-[#d61f26] hover:bg-[#b91920] text-white text-xs font-extrabold shadow-sm transition-colors"
                   >
                     Eksekusi 2PC
                   </button>
@@ -725,62 +831,75 @@ export default function Admin() {
 
       {/* Pane 5: Penerimaan Barang Masuk (Inbound PO) */}
       <div id="adm-pane-inbound" className={tab === 'inbound' ? 'grid grid-cols-1 lg:grid-cols-12 gap-6' : 'hidden'}>
-        <form onSubmit={submitInbound} className="lg:col-span-5 p-5 rounded-2xl border border-slate-200 bg-white space-y-3 text-xs">
-          <h3 className="text-sm font-extrabold text-slate-900">Penerimaan Barang Masuk (Inbound PO)</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700">No. Purchase Order</label>
-              <input type="text" id="po-number" value={poNo} onChange={(e) => setPoNo(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+        <form
+          onSubmit={submitInbound}
+          className="lg:col-span-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] overflow-hidden text-xs"
+        >
+          <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318]" />
+          <div className="p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-[#d61f26] text-white font-mono text-[9.5px] font-extrabold">
+                ADM 05
+              </span>
+              <h3 className="text-sm font-extrabold text-slate-900">Penerimaan Barang Masuk (Inbound PO)</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-3 pt-1">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">No. Purchase Order</label>
+                <input type="text" id="po-number" value={poNo} onChange={(e) => setPoNo(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">No. Surat Jalan</label>
+                <input type="text" id="po-sj" value={poSj} onChange={(e) => setPoSj(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
             </div>
             <div className="space-y-1">
-              <label className="font-bold text-slate-700">No. Surat Jalan</label>
-              <input type="text" id="po-sj" value={poSj} onChange={(e) => setPoSj(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              <label className="font-bold text-slate-700">Nama Supplier / Pabrik</label>
+              <select id="po-supplier" value={poSupplier} onChange={(e) => setPoSupplier(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                {suppliers.length === 0 ? (
+                  <option value="1">PT Sembako Nusantara</option>
+                ) : (
+                  suppliers.map((s) => (
+                    <option key={s.id} value={String(s.id)}>
+                      {s.nama}
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
-          </div>
-          <div className="space-y-1">
-            <label className="font-bold text-slate-700">Nama Supplier / Pabrik</label>
-            <select id="po-supplier" value={poSupplier} onChange={(e) => setPoSupplier(e.target.value)} required className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              {suppliers.length === 0 ? (
-                <option value="1">PT Sembako Nusantara</option>
-              ) : (
-                suppliers.map((s) => (
-                  <option key={s.id} value={String(s.id)}>
-                    {s.nama}
+            <div className="space-y-1">
+              <label className="font-bold text-slate-700">Produk Diterima</label>
+              <select id="po-prod" value={poProd} onChange={(e) => setPoProd(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
+                {products.map((p) => (
+                  <option key={p.barcode} value={p.barcode}>
+                    {p.barcode} — {p.nama}
                   </option>
-                ))
-              )}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="font-bold text-slate-700">Produk Diterima</label>
-            <select id="po-prod" value={poProd} onChange={(e) => setPoProd(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white">
-              {products.map((p) => (
-                <option key={p.barcode} value={p.barcode}>
-                  {p.barcode} — {p.nama}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="grid grid-cols-3 gap-2">
-            <div className="space-y-1">
-              <label className="font-bold text-slate-700">Datang</label>
-              <input type="number" id="po-total" value={poTotal} min="1" onChange={(e) => setPoTotal(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+                ))}
+              </select>
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-emerald-700">Lolos Uji</label>
-              <input type="number" id="po-good" value={poGood} readOnly className="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 font-mono font-bold text-emerald-900" />
+            <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-1">
+                <label className="font-bold text-slate-700">Datang</label>
+                <input type="number" id="po-total" value={poTotal} min="1" onChange={(e) => setPoTotal(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-emerald-700">Lolos Uji</label>
+                <input type="number" id="po-good" value={poGood} readOnly className="w-full px-3 py-2 rounded-xl border border-emerald-200 bg-emerald-50 font-mono font-bold text-emerald-900" />
+              </div>
+              <div className="space-y-1">
+                <label className="font-bold text-[#c81e25]">Rusak/Retur</label>
+                <input type="number" id="po-bad" value={poBad} min="0" onChange={(e) => setPoBad(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
+              </div>
             </div>
-            <div className="space-y-1">
-              <label className="font-bold text-brand-red">Rusak/Retur</label>
-              <input type="number" id="po-bad" value={poBad} min="0" onChange={(e) => setPoBad(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />
-            </div>
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#d61f26] hover:bg-[#b91920] text-white font-extrabold shadow-sm transition-colors">
+              Verifikasi &amp; Tambah Stok Pusat
+            </button>
           </div>
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-brand-red hover:bg-brand-redHover text-white font-extrabold">
-            Verifikasi &amp; Tambah Stok Pusat
-          </button>
         </form>
-        <div className="lg:col-span-7 p-5 rounded-2xl border border-slate-200 bg-white space-y-3">
-          <h3 className="text-sm font-extrabold text-slate-900">Riwayat Verifikasi Inbound PO</h3>
+        <div className="lg:col-span-7 p-5 rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_10px_rgba(15,23,42,0.03)] space-y-3">
+          <h3 className="text-sm font-extrabold text-slate-900 pb-2 border-b border-slate-100">
+            Riwayat Verifikasi Inbound PO
+          </h3>
           <div id="adm-inbound-history" className="space-y-2.5">
             {inboundHistory.length === 0 && <p className="text-xs text-slate-400">Belum ada riwayat inbound.</p>}
             {inboundHistory.map((po, i) => {
@@ -788,12 +907,14 @@ export default function Admin() {
               const bad = Number(po.rusak ?? po.bad ?? 0);
               const good = Number(po.lolos ?? po.good ?? Math.max(0, total - bad));
               return (
-                <div key={po.id || i} className="p-3 rounded-xl border border-slate-200 bg-[#FAFAFA] text-xs space-y-1">
+                <div key={po.id || i} className="p-3 rounded-xl border border-slate-200/80 bg-[#fcfcfc] text-xs space-y-1">
                   <div className="flex justify-between font-mono font-bold">
                     <span className="text-slate-900">
                       {po.no_po || po.po} &bull; {po.no_sj || po.sj}
                     </span>
-                    <span className="text-emerald-700">+{good} Stok Pusat</span>
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px]">
+                      +{good} Stok Pusat
+                    </span>
                   </div>
                   <p className="text-slate-700 font-semibold">
                     {po.nama || po.barcode} ({po.supplier_nama || po.supplier || po.supplier_id})
@@ -900,7 +1021,7 @@ export default function Admin() {
               />
             </div>
           </div>
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-brand-red hover:bg-brand-redHover text-white font-extrabold">
+          <button type="submit" className="w-full py-2.5 rounded-xl bg-[#d61f26] hover:bg-[#b91920] text-white font-extrabold shadow-sm transition-colors">
             Simpan &amp; Sebarkan ke 5 Node
           </button>
         </form>
