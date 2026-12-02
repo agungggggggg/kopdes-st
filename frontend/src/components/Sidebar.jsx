@@ -138,7 +138,7 @@ export default function Sidebar({
                   onSetSpvTab(it.id);
                   onClose();
                 }}
-                className={`w-full min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${
+                className={`w-full min-h-[44px] lg:min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${
                   isActive ? activeNavCls : idleNavCls
                 }`}
               >
@@ -180,7 +180,7 @@ export default function Sidebar({
                   onSetAdmTab(it.id);
                   onClose();
                 }}
-                className={`w-full min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${
+                className={`w-full min-h-[44px] lg:min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${
                   isActive ? activeNavCls : idleNavCls
                 }`}
               >
@@ -210,7 +210,7 @@ export default function Sidebar({
             onRefreshDashboard();
             onClose();
           }}
-          className={`w-full min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${activeNavCls}`}
+          className={`w-full min-h-[44px] lg:min-h-[36px] px-2.5 py-2 rounded-lg text-[11.5px] flex items-center gap-2.5 transition-all ${activeNavCls}`}
         >
           <BarChart3 className="w-4 h-4 shrink-0" />
           <span>Ringkasan &amp; Audit DIY</span>
@@ -222,7 +222,7 @@ export default function Sidebar({
   return (
     <aside
       id="sidebar"
-      className={`fixed lg:sticky lg:top-0 lg:self-start top-0 left-0 z-40 h-screen w-[258px] shrink-0 bg-[#48090e] text-white border-r border-black/15 flex flex-col justify-between transition-transform duration-200 ${
+      className={`fixed lg:sticky lg:top-0 lg:self-start top-0 left-0 z-40 h-[100dvh] pb-safe w-[258px] shrink-0 bg-[#48090e] text-white border-r border-black/15 flex flex-col justify-between transition-transform duration-200 ${
         open ? 'translate-x-0' : '-translate-x-full'
       } lg:translate-x-0`}
     >

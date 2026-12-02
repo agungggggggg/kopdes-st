@@ -172,7 +172,7 @@ export default function Manajer() {
       </div>
 
       {/* Rincian Omzet 5 Wilayah */}
-      <div id="mgr-branch-kpi-grid" className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+      <div id="mgr-branch-kpi-grid" className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         {perNode.map((n) => (
           <div key={n.kode} className="p-4 rounded-xl border border-slate-200/90 bg-white shadow-[0_1px_4px_rgba(15,23,42,0.03)]">
             <div className="flex items-center justify-between gap-1">

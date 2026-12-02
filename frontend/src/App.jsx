@@ -27,7 +27,7 @@ function RequireRole({ role, children }) {
   const loc = useLocation();
   if (booting) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
+      <div className="min-h-[100dvh] bg-white flex items-center justify-center">
         <p className="text-xs font-bold text-slate-400">Memuat sesi…</p>
       </div>
     );
@@ -96,7 +96,7 @@ function AppShell() {
   if (!user) return <Navigate to="/login" replace />;
 
   return (
-    <div id="app-shell" className="min-h-screen bg-[#f7f7f8] flex flex-col lg:flex-row">
+    <div id="app-shell" className="min-h-[100dvh] bg-[#f7f7f8] flex flex-col lg:flex-row">
       {/* Mobile Sidebar Backdrop */}
       {sidebarOpen && (
         <div id="sidebar-backdrop" onClick={() => setSidebarOpen(false)} className="fixed inset-0 bg-slate-900/40 z-30 lg:hidden" />

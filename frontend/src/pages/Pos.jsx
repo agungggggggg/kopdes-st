@@ -100,6 +100,8 @@ export default function Pos() {
   const [voidTargetTx, setVoidTargetTx] = useState(null);
   const [voidReason, setVoidReason] = useState('');
   const [resetConfirmOpen, setResetConfirmOpen] = useState(false);
+  const [qtyModalProduct, setQtyModalProduct] = useState(null);
+  const [qtyInput, setQtyInput] = useState(1);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [isSubmittingVoid, setIsSubmittingVoid] = useState(false);
@@ -192,6 +194,46 @@ export default function Pos() {
     } else {
       setCart(cart.map((c) => (c.barcode === barcode ? { ...c, qty: next } : c)));
     }
+  };
+
+  const openQtyModal = (prod) => {
+    if (isSubmitting || !prod || Number(prod.stok_lokal || 0) <= 0) return;
+    const existing = cart.find((c) => c.barcode === prod.barcode);
+    setQtyInput(existing ? existing.qty : 1);
+    setQtyModalProduct(prod);
+  };
+
+  const confirmQtyModal = (e) => {
+    e?.preventDefault();
+    if (!qtyModalProduct) return;
+    const avail = Number(qtyModalProduct.stok_lokal || 0);
+    const qty = Math.floor(Number(qtyInput) || 0);
+    if (qty <= 0) {
+      setCart((prev) => prev.filter((c) => c.barcode !== qtyModalProduct.barcode));
+      setQtyModalProduct(null);
+      return;
+    }
+    if (qty > avail) {
+      toast(`Stok lokal ${qtyModalProduct.nama} tidak mencukupi (Sisa: ${avail}).`, 'error');
+      return;
+    }
+    setCart((prev) => {
+      const exists = prev.find((c) => c.barcode === qtyModalProduct.barcode);
+      if (exists) {
+        return prev.map((c) => (c.barcode === qtyModalProduct.barcode ? { ...c, qty } : c));
+      }
+      return [
+        ...prev,
+        {
+          barcode: qtyModalProduct.barcode,
+          nama: qtyModalProduct.nama,
+          harga: Number(qtyModalProduct.harga_jual),
+          qty,
+          origin: qtyModalProduct.origin,
+        },
+      ];
+    });
+    setQtyModalProduct(null);
   };
 
   const removeItem = (barcode) => {
@@ -645,9 +687,9 @@ export default function Pos() {
   const memberCard = member;
 
   return (
-    <section id="view-pos" className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start fade-in">
+    <section id="view-pos" className="grid grid-cols-1 md:grid-cols-12 gap-4 lg:gap-6 items-start fade-in">
       {/* Kiri: Scan Barcode & Katalog Produk Cepat */}
-      <div className="xl:col-span-7 space-y-5 min-w-0">
+      <div className="md:col-span-7 space-y-5 min-w-0">
         <form
           onSubmit={handleBarcodeSubmit}
           className="p-4 rounded-2xl bg-white border border-slate-200/90 shadow-[0_2px_10px_rgba(15,23,42,0.03)] flex flex-col sm:flex-row gap-3"
@@ -674,7 +716,7 @@ export default function Pos() {
         </form>
 
         {/* Grid Produk Cepat — Dimensi pasti (min-h) untuk Zero CLS */}
-        <div id="pos-product-grid" className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 min-h-[304px] content-start">
+        <div id="pos-product-grid" className="grid grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-3.5 min-h-[304px] content-start">
           {loadingProducts && products.length === 0 ? (
             Array.from({ length: 6 }).map((_, idx) => (
               <div
@@ -705,7 +747,7 @@ export default function Pos() {
                 <button
                   key={p.barcode}
                   type="button"
-                  onClick={() => addToCart(p.barcode)}
+                  onClick={() => openQtyModal(p)}
                   disabled={disabled}
                   className={`min-h-[144px] h-full p-4 rounded-xl border ${
                     disabled
@@ -866,8 +908,8 @@ export default function Pos() {
       </div>
 
       {/* Kanan: Keranjang Belanja & Ringkasan Pembayaran (Sticky, Zero CLS, & Anti-Clip) */}
-      <div className="xl:col-span-5 xl:sticky xl:top-20 xl:self-start min-w-0">
-        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden xl:h-[calc(100vh-6rem)] xl:min-h-[560px] xl:max-h-[760px] flex flex-col">
+      <div id="pos-cart-panel" className="md:col-span-5 md:sticky md:top-20 md:self-start min-w-0 scroll-mt-24">
+        <div className="rounded-2xl border border-slate-200/90 bg-white shadow-[0_2px_12px_rgba(15,23,42,0.04)] overflow-hidden md:h-[calc(100dvh-6rem)] md:min-h-[520px] md:max-h-[760px] flex flex-col">
           <div className="h-1.5 w-full bg-gradient-to-r from-[#d61f26] via-[#c81e25] to-[#881318] shrink-0" />
           <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col min-h-0 overflow-y-auto">
             {/* Header Keranjang: tombol Hold/Recall dipisahkan jarak aman dari tombol berisiko Reset */}
@@ -1003,7 +1045,7 @@ export default function Pos() {
                         disabled={isSubmitting}
                         onClick={() => updateQty(item.barcode, -1)}
                         aria-label={`Kurangi jumlah ${item.nama}`}
-                        className="min-w-[38px] min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] cursor-pointer disabled:opacity-50 disabled:pointer-events-none font-bold transition-all"
+                        className="min-w-[44px] min-h-[44px] xl:min-w-[38px] xl:min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] cursor-pointer disabled:opacity-50 disabled:pointer-events-none font-bold transition-all"
                       >
                         -
                       </button>
@@ -1013,11 +1055,11 @@ export default function Pos() {
                         disabled={isSubmitting}
                         onClick={() => updateQty(item.barcode, 1)}
                         aria-label={`Tambah jumlah ${item.nama}`}
-                        className="min-w-[38px] min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] cursor-pointer disabled:opacity-50 disabled:pointer-events-none font-bold transition-all"
+                        className="min-w-[44px] min-h-[44px] xl:min-w-[38px] xl:min-h-[38px] px-2.5 py-1.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] cursor-pointer disabled:opacity-50 disabled:pointer-events-none font-bold transition-all"
                       >
                         +
                       </button>
-                      <span className="font-mono font-extrabold text-slate-900 min-w-[78px] text-right tabular-nums">
+                      <span className="font-mono font-extrabold text-slate-900 min-w-[68px] sm:min-w-[78px] text-right tabular-nums">
                         {formatRp(item.harga * item.qty)}
                       </span>
                       <button
@@ -1026,7 +1068,7 @@ export default function Pos() {
                         onClick={() => removeItem(item.barcode)}
                         title="Hapus item (Delete)"
                         aria-label={`Hapus ${item.nama}`}
-                        className="min-w-[36px] min-h-[38px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-[#d61f26] hover:bg-red-50 disabled:opacity-50 disabled:pointer-events-none transition-colors"
+                        className="min-w-[44px] min-h-[44px] xl:min-w-[36px] xl:min-h-[38px] inline-flex items-center justify-center rounded-xl text-slate-400 hover:text-[#d61f26] hover:bg-red-50 disabled:opacity-50 disabled:pointer-events-none transition-colors"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1110,6 +1152,131 @@ export default function Pos() {
           </div>
         </div>
       </div>
+
+      {/* Bar Keranjang Mengambang khusus HP (< md) */}
+      {cart.length > 0 && (
+        <div className="md:hidden fixed bottom-0 inset-x-0 z-30 p-3 pb-safe bg-white/95 backdrop-blur border-t border-slate-200 shadow-[0_-6px_20px_rgba(15,23,42,0.08)]">
+          <button
+            type="button"
+            onClick={() => document.getElementById('pos-cart-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="w-full min-h-[48px] px-4 py-3 rounded-xl bg-[#d61f26] hover:bg-[#b91920] active:scale-[0.99] text-white flex items-center justify-between gap-3 shadow-sm transition-all"
+          >
+            <div className="flex items-center gap-2.5 text-xs font-extrabold">
+              <span className="px-2 py-0.5 rounded-md bg-white/20 font-mono tabular-nums">
+                {cart.reduce((s, i) => s + i.qty, 0)} item
+              </span>
+              <span>Lihat Keranjang</span>
+            </div>
+            <span className="font-mono text-sm font-extrabold tabular-nums">
+              {formatRp(totals.bersih)}
+            </span>
+          </button>
+        </div>
+      )}
+
+      {/* Modal Pilih Jumlah Barang (Klik Produk dari Katalog) */}
+      <Modal
+        open={!!qtyModalProduct}
+        onClose={() => setQtyModalProduct(null)}
+        maxWidth="max-w-sm"
+        title={qtyModalProduct ? qtyModalProduct.nama : 'Pilih Jumlah'}
+      >
+        {qtyModalProduct && (() => {
+          const avail = Number(qtyModalProduct.stok_lokal || 0);
+          const parsedQty = Math.max(0, Math.floor(Number(qtyInput) || 0));
+          const unitPrice = Number(qtyModalProduct.harga_jual || 0);
+          const subtotal = unitPrice * parsedQty;
+          const presets = [1, 2, 5, 10].filter((n) => n <= avail);
+          return (
+            <form onSubmit={confirmQtyModal} className="space-y-4 text-xs">
+              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+                <div>
+                  <span className="font-mono text-[10px] font-bold text-[#c81e25]">{qtyModalProduct.barcode}</span>
+                  <p className="font-mono text-sm font-extrabold text-slate-900 tabular-nums mt-0.5">
+                    {formatRp(unitPrice)} <span className="text-[11px] font-normal text-slate-500">/ {qtyModalProduct.satuan}</span>
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full bg-blue-50 border border-blue-200 font-mono text-[11px] font-bold text-blue-700 tabular-nums shrink-0">
+                  Stok: {avail} {qtyModalProduct.satuan}
+                </span>
+              </div>
+
+              <div className="space-y-2">
+                <label htmlFor="pos-qty-input" className="block font-bold text-slate-700">
+                  Jumlah Beli ({qtyModalProduct.satuan})
+                </label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setQtyInput((v) => Math.max(1, (Math.floor(Number(v) || 1)) - 1))}
+                    className="min-w-[48px] min-h-[48px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] text-base font-extrabold text-slate-800 transition-all"
+                  >
+                    -
+                  </button>
+                  <input
+                    id="pos-qty-input"
+                    type="number"
+                    min="0"
+                    max={avail}
+                    value={qtyInput}
+                    onChange={(e) => setQtyInput(e.target.value)}
+                    autoFocus
+                    className="flex-1 min-h-[48px] px-3 py-2 rounded-xl border border-slate-300 text-center font-mono text-base font-extrabold text-slate-900 tabular-nums focus:outline-none focus:border-[#d61f26] focus:ring-1 focus:ring-[#d61f26]"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setQtyInput((v) => Math.min(avail, (Math.floor(Number(v) || 0)) + 1))}
+                    className="min-w-[48px] min-h-[48px] rounded-xl border border-slate-300 bg-white hover:bg-slate-100 active:scale-[0.96] text-base font-extrabold text-slate-800 transition-all"
+                  >
+                    +
+                  </button>
+                </div>
+                {presets.length > 0 && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    {presets.map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        onClick={() => setQtyInput(n)}
+                        className={`min-h-[38px] px-3 py-1.5 rounded-lg border font-mono text-xs font-bold transition-all ${
+                          parsedQty === n
+                            ? 'bg-red-50 border-[#d61f26] text-[#b91c1c]'
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        {n} {qtyModalProduct.satuan}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="p-3.5 rounded-xl bg-red-50/60 border border-red-200/80 flex items-center justify-between">
+                <span className="font-bold text-slate-700">Subtotal Item</span>
+                <span className="font-mono text-base font-extrabold text-[#c81e25] tabular-nums">
+                  {formatRp(subtotal)}
+                </span>
+              </div>
+
+              <div className="flex gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setQtyModalProduct(null)}
+                  className="flex-1 min-h-[44px] py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 font-bold"
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className="flex-[2] min-h-[44px] py-2.5 rounded-xl bg-[#d61f26] hover:bg-[#b91920] text-white font-extrabold shadow-sm"
+                >
+                  {parsedQty === 0 ? 'Hapus dari Keranjang' : 'Simpan ke Keranjang'}
+                </button>
+              </div>
+            </form>
+          );
+        })()}
+      </Modal>
 
       {/* Modal Konfirmasi Reset Keranjang */}
       <Modal open={resetConfirmOpen} onClose={() => setResetConfirmOpen(false)} maxWidth="max-w-sm" title="Konfirmasi Reset Keranjang">

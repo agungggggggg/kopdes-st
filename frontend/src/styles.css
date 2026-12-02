@@ -95,3 +95,27 @@ kbd {
     background: #F8FAFC;
     color: #334155;
 }
+
+/* Optimasi sentuh & perangkat mobile / tablet (iPhone, iPad, Android) */
+html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+}
+
+button, a, [role="button"] {
+    touch-action: manipulation;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    input, select, textarea {
+        font-size: 16px !important;
+    }
+}
+
+.pb-safe {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom));
+}
+
+.pt-safe {
+    padding-top: env(safe-area-inset-top);
+}

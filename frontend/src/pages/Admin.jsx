@@ -777,7 +777,7 @@ export default function Admin() {
         </form>
 
         <div className="lg:col-span-7 space-y-4">
-          <div id="adm-2pc-phases" className="grid grid-cols-3 gap-2.5 text-xs">
+          <div id="adm-2pc-phases" className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
             <div id="pc-ph-1" className={stripCls(pcStrip[1].state)}>
               <p className="font-mono text-[10px] font-bold text-slate-500">FASE 1 &middot; PREPARE</p>
               <p className="font-extrabold text-slate-900 mt-0.5" id="pc-ph1-v">{pcStrip[1].val}</p>
@@ -877,7 +877,7 @@ export default function Admin() {
                 ))}
               </select>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div className="space-y-1">
                 <label className="font-bold text-slate-700">Datang</label>
                 <input type="number" id="po-total" value={poTotal} min="1" onChange={(e) => setPoTotal(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-300 font-mono" />

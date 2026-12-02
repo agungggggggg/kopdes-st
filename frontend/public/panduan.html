@@ -1,12 +1,15 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Buku Panduan Resmi — Kopdes Mart DIY (Merah Putih)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet" />
   <style>
     :root {
       --prim-red-50: #FFF5F5;
@@ -70,12 +73,29 @@
       --table-head-bg: var(--prim-slate-100);
     }
 
-    *, *::before, *::after { box-sizing: border-box; }
-    html { scroll-behavior: smooth; }
-    @media (prefers-reduced-motion: reduce) {
-      html { scroll-behavior: auto; }
-      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
     }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
     body {
       margin: 0;
       font-family: var(--prim-font-sans);
@@ -86,269 +106,992 @@
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
     }
-    :focus-visible { outline: none; box-shadow: var(--sem-focus-ring); border-radius: var(--prim-radius-sm); }
-    .tabular-nums { font-variant-numeric: tabular-nums; }
 
-    .progress-track { position: fixed; top: 0; left: 0; right: 0; height: 3px; background: rgba(214, 31, 38, 0.12); z-index: 60; }
-    .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--prim-red-600), #FF5A5F); transition: width 0.08s linear; }
+    :focus-visible {
+      outline: none;
+      box-shadow: var(--sem-focus-ring);
+      border-radius: var(--prim-radius-sm);
+    }
 
-    .shell { display: grid; grid-template-columns: var(--sidebar-width) 1fr; min-height: 100vh; }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(214, 31, 38, 0.12);
+      z-index: 60;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--prim-red-600), #FF5A5F);
+      transition: width 0.08s linear;
+    }
+
+    .shell {
+      display: grid;
+      grid-template-columns: var(--sidebar-width) 1fr;
+      min-height: 100vh;
+    }
 
     aside.sidebar {
-      position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column;
-      background: var(--sidebar-bg); color: var(--prim-white); border-right: 1px solid var(--sidebar-border); z-index: 40;
-    }
-    .sidebar-brand { padding: 20px 20px 16px; border-bottom: 1px solid var(--sidebar-border); }
-    .logo-plate {
-      background: var(--prim-white); border-radius: 14px; padding: 12px 14px; display: flex;
-      align-items: center; justify-content: center; box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25); border: 1px solid rgba(255, 255, 255, 0.8);
-    }
-    .logo-plate img { display: block; width: 100%; max-width: 196px; height: auto; object-fit: contain; }
-    .brand-meta { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .brand-meta span { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #FECACA; }
-    .brand-meta .ver {
-      font-family: var(--prim-font-mono); font-size: 10px; background: rgba(255, 255, 255, 0.12);
-      border: 1px solid rgba(255, 255, 255, 0.16); color: #FFFFFF; padding: 2px 7px; border-radius: var(--prim-radius-pill);
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: var(--sidebar-bg);
+      color: var(--prim-white);
+      border-right: 1px solid var(--sidebar-border);
+      z-index: 40;
     }
 
-    .sidebar-search { padding: 12px 16px 6px; }
+    .sidebar-brand {
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--sidebar-border);
+    }
+
+    .logo-plate {
+      background: var(--prim-white);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+    }
+
+    .logo-plate img {
+      display: block;
+      width: 100%;
+      max-width: 196px;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .brand-meta {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .brand-meta span {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #FECACA;
+    }
+
+    .brand-meta .ver {
+      font-family: var(--prim-font-mono);
+      font-size: 10px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
+      padding: 2px 7px;
+      border-radius: var(--prim-radius-pill);
+    }
+
+    .sidebar-search {
+      padding: 12px 16px 6px;
+    }
+
     .sidebar-search input {
-      width: 100%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: var(--prim-radius-md); color: var(--prim-white); padding: 8px 12px; font-family: inherit; font-size: 12.5px;
+      width: 100%;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: var(--prim-radius-md);
+      color: var(--prim-white);
+      padding: 8px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
       transition: background 0.15s, border-color 0.15s;
     }
-    .sidebar-search input::placeholder { color: rgba(254, 202, 202, 0.65); }
-    .sidebar-search input:focus { outline: none; background: rgba(255, 255, 255, 0.14); border-color: rgba(254, 202, 202, 0.5); }
 
-    .sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 14px 16px; }
+    .sidebar-search input::placeholder {
+      color: rgba(254, 202, 202, 0.65);
+    }
+
+    .sidebar-search input:focus {
+      outline: none;
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(254, 202, 202, 0.5);
+    }
+
+    .sidebar-nav {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px 14px 16px;
+    }
+
     .nav-group-label {
-      font-size: 10px; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
-      color: rgba(254, 202, 202, 0.72); padding: 10px 10px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: rgba(254, 202, 202, 0.72);
+      padding: 10px 10px 6px;
     }
-    .nav-link {
-      display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 3px;
-      border-radius: var(--prim-radius-md); color: #F1F5F9; text-decoration: none; font-size: 13px; font-weight: 500;
-      border: 1px solid transparent; transition: background 0.15s, border-color 0.15s, color 0.15s;
-    }
-    .nav-link .idx {
-      font-family: var(--prim-font-mono); font-size: 10.5px; font-weight: 700; color: #FCA5A5;
-      background: rgba(255, 255, 255, 0.08); width: 24px; height: 22px; border-radius: 6px; display: grid; place-items: center; flex-shrink: 0;
-    }
-    .nav-link:hover { background: rgba(255, 255, 255, 0.1); color: var(--prim-white); }
-    .nav-link.active {
-      background: var(--prim-red-600); border-color: rgba(255, 255, 255, 0.18); color: var(--prim-white);
-      font-weight: 700; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
-    }
-    .nav-link.active .idx { background: rgba(255, 255, 255, 0.22); color: var(--prim-white); }
 
-    .sidebar-footer { padding: 14px 16px 18px; border-top: 1px solid var(--sidebar-border); display: grid; gap: 8px; }
-    .btn {
-      display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-family: inherit; font-size: 13px;
-      font-weight: 700; padding: 10px 14px; border-radius: var(--prim-radius-md); cursor: pointer; text-decoration: none;
-      border: 1px solid transparent; transition: background 0.15s, transform 0.1s;
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      margin-bottom: 3px;
+      border-radius: var(--prim-radius-md);
+      color: #F1F5F9;
+      text-decoration: none;
+      font-size: 13px;
+      font-weight: 500;
+      border: 1px solid transparent;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
     }
-    .btn:active { transform: translateY(1px); }
-    .btn-primary { background: var(--prim-red-600); color: var(--prim-white); }
-    .btn-primary:hover { background: var(--prim-red-700); }
-    .btn-ghost-dark { background: rgba(255, 255, 255, 0.08); color: var(--prim-white); border-color: rgba(255, 255, 255, 0.16); font-size: 12.5px; }
-    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.15); }
+
+    .nav-link .idx {
+      font-family: var(--prim-font-mono);
+      font-size: 10.5px;
+      font-weight: 700;
+      color: #FCA5A5;
+      background: rgba(255, 255, 255, 0.08);
+      width: 24px;
+      height: 22px;
+      border-radius: 6px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .nav-link:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: var(--prim-white);
+    }
+
+    .nav-link.active {
+      background: var(--prim-red-600);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: var(--prim-white);
+      font-weight: 700;
+      box-shadow: 0 6px 14px rgba(0, 0, 0, 0.22);
+    }
+
+    .nav-link.active .idx {
+      background: rgba(255, 255, 255, 0.22);
+      color: var(--prim-white);
+    }
+
+    .sidebar-footer {
+      padding: 14px 16px 18px;
+      border-top: 1px solid var(--sidebar-border);
+      display: grid;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: var(--prim-radius-md);
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: background 0.15s, transform 0.1s;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--prim-red-600);
+      color: var(--prim-white);
+    }
+
+    .btn-primary:hover {
+      background: var(--prim-red-700);
+    }
+
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--prim-white);
+      border-color: rgba(255, 255, 255, 0.16);
+      font-size: 12.5px;
+    }
+
+    .btn-ghost-dark:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
 
     .mobile-bar {
-      display: none; position: sticky; top: 0; z-index: 35; background: var(--prim-white);
-      border-bottom: 1px solid var(--sem-border-default); padding: 10px 16px; align-items: center; justify-content: space-between; gap: 12px;
-    }
-    .mobile-bar img { height: 34px; width: auto; }
-    .mobile-menu-btn {
-      background: var(--prim-red-50); color: var(--prim-red-700); border: 1px solid var(--prim-red-200);
-      border-radius: var(--prim-radius-md); padding: 7px 12px; font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer;
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 35;
+      background: var(--prim-white);
+      border-bottom: 1px solid var(--sem-border-default);
+      padding: 10px 16px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
     }
 
-    main.content { max-width: 980px; width: 100%; margin: 0 auto; padding: 36px 44px 80px; }
+    .mobile-bar img {
+      height: 34px;
+      width: auto;
+    }
+
+    .mobile-menu-btn {
+      background: var(--prim-red-50);
+      color: var(--prim-red-700);
+      border: 1px solid var(--prim-red-200);
+      border-radius: var(--prim-radius-md);
+      padding: 7px 12px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    main.content {
+      max-width: 980px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 36px 44px 80px;
+    }
 
     .cover {
-      position: relative; overflow: hidden; border-radius: var(--prim-radius-xl); background: var(--prim-white);
-      border: 1px solid var(--sem-border-default); box-shadow: var(--card-shadow); margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+      border-radius: var(--prim-radius-xl);
+      background: var(--prim-white);
+      border: 1px solid var(--sem-border-default);
+      box-shadow: var(--card-shadow);
+      margin-bottom: 28px;
     }
+
     .cover-ribbon {
       height: 8px;
       background: linear-gradient(90deg, var(--prim-maroon-900) 0%, var(--prim-red-600) 55%, #FFFFFF 55%, #FFFFFF 57%, var(--prim-red-600) 57%, var(--prim-red-700) 100%);
     }
+
     .cover-body {
-      display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 28px; align-items: center; padding: 32px 34px 26px;
+      display: grid;
+      grid-template-columns: 1.35fr 0.85fr;
+      gap: 28px;
+      align-items: center;
+      padding: 32px 34px 26px;
       background:
         radial-gradient(circle at 92% 14%, rgba(214, 31, 38, 0.08), transparent 44%),
         radial-gradient(circle at 10% 90%, rgba(74, 8, 12, 0.04), transparent 40%),
         var(--prim-white);
     }
-    .cover-eyebrow {
-      display: inline-flex; align-items: center; gap: 8px; background: var(--prim-red-50); border: 1px solid var(--prim-red-200);
-      color: var(--prim-red-700); padding: 4px 12px; border-radius: var(--prim-radius-pill);
-      font-size: 11px; font-weight: 800; letter-spacing: 0.07em; text-transform: uppercase; margin-bottom: 14px;
-    }
-    .cover-eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--prim-red-600); }
-    .cover h1 { margin: 0 0 10px; font-size: 31px; line-height: 1.18; font-weight: 800; letter-spacing: -0.02em; color: var(--prim-slate-900); }
-    .cover h1 span { color: var(--prim-red-600); }
-    .cover-desc { margin: 0 0 20px; color: var(--sem-fg-secondary); font-size: 14.5px; max-width: 56ch; }
-    .cover-logo-card {
-      background: var(--prim-white); border: 1px solid var(--sem-border-default); border-radius: 18px;
-      padding: 22px 20px; text-align: center; box-shadow: 0 16px 34px -18px rgba(74, 8, 12, 0.26);
-    }
-    .cover-logo-card img { width: 100%; max-width: 250px; height: auto; display: block; margin: 0 auto 12px; }
-    .cover-logo-caption {
-      font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase;
-      color: var(--prim-slate-500); padding-top: 10px; border-top: 1px dashed var(--prim-slate-200);
-    }
-    .cover-stats { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--sem-border-default); background: var(--prim-slate-50); }
-    .stat-cell { padding: 14px 20px; border-right: 1px solid var(--sem-border-default); }
-    .stat-cell:last-child { border-right: 0; }
-    .stat-val { font-family: var(--prim-font-mono); font-size: 16px; font-weight: 700; color: var(--prim-red-600); line-height: 1.2; }
-    .stat-lbl { font-size: 11.5px; color: var(--sem-fg-secondary); font-weight: 600; margin-top: 2px; }
 
-    .role-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 26px; }
-    .role-card {
-      display: block; text-decoration: none; background: var(--prim-white); border: 1px solid var(--sem-border-default);
-      border-radius: 14px; padding: 14px 15px; color: inherit; transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    .cover-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--prim-red-50);
+      border: 1px solid var(--prim-red-200);
+      color: var(--prim-red-700);
+      padding: 4px 12px;
+      border-radius: var(--prim-radius-pill);
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      margin-bottom: 14px;
     }
-    .role-card:hover { border-color: var(--prim-red-600); transform: translateY(-2px); box-shadow: 0 10px 22px -12px rgba(214, 31, 38, 0.25); }
-    .role-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
-    .role-title { font-size: 13.5px; font-weight: 800; color: var(--prim-slate-900); }
-    .role-node { font-family: var(--prim-font-mono); font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
-    .role-pos .role-node { background: var(--prim-blue-50); color: var(--prim-blue-700); border: 1px solid var(--prim-blue-200); }
-    .role-spv .role-node { background: var(--prim-amber-50); color: var(--prim-amber-800); border: 1px solid var(--prim-amber-200); }
-    .role-adm .role-node { background: var(--prim-red-50); color: var(--prim-red-700); border: 1px solid var(--prim-red-200); }
-    .role-mgr .role-node { background: var(--prim-emerald-50); color: var(--prim-emerald-700); border: 1px solid var(--prim-emerald-200); }
-    .role-sub { font-size: 12px; color: var(--sem-fg-secondary); margin: 0; line-height: 1.4; }
+
+    .cover-eyebrow .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--prim-red-600);
+    }
+
+    .cover h1 {
+      margin: 0 0 10px;
+      font-size: 31px;
+      line-height: 1.18;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--prim-slate-900);
+    }
+
+    .cover h1 span {
+      color: var(--prim-red-600);
+    }
+
+    .cover-desc {
+      margin: 0 0 20px;
+      color: var(--sem-fg-secondary);
+      font-size: 14.5px;
+      max-width: 56ch;
+    }
+
+    .cover-logo-card {
+      background: var(--prim-white);
+      border: 1px solid var(--sem-border-default);
+      border-radius: 18px;
+      padding: 22px 20px;
+      text-align: center;
+      box-shadow: 0 16px 34px -18px rgba(74, 8, 12, 0.26);
+    }
+
+    .cover-logo-card img {
+      width: 100%;
+      max-width: 250px;
+      height: auto;
+      display: block;
+      margin: 0 auto 12px;
+    }
+
+    .cover-logo-caption {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--prim-slate-500);
+      padding-top: 10px;
+      border-top: 1px dashed var(--prim-slate-200);
+    }
+
+    .cover-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--sem-border-default);
+      background: var(--prim-slate-50);
+    }
+
+    .stat-cell {
+      padding: 14px 20px;
+      border-right: 1px solid var(--sem-border-default);
+    }
+
+    .stat-cell:last-child {
+      border-right: 0;
+    }
+
+    .stat-val {
+      font-family: var(--prim-font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--prim-red-600);
+      line-height: 1.2;
+    }
+
+    .stat-lbl {
+      font-size: 11.5px;
+      color: var(--sem-fg-secondary);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+
+    .role-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .role-card {
+      display: block;
+      text-decoration: none;
+      background: var(--prim-white);
+      border: 1px solid var(--sem-border-default);
+      border-radius: 14px;
+      padding: 14px 15px;
+      color: inherit;
+      transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s;
+    }
+
+    .role-card:hover {
+      border-color: var(--prim-red-600);
+      transform: translateY(-2px);
+      box-shadow: 0 10px 22px -12px rgba(214, 31, 38, 0.25);
+    }
+
+    .role-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+
+    .role-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--prim-slate-900);
+    }
+
+    .role-node {
+      font-family: var(--prim-font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .role-pos .role-node {
+      background: var(--prim-blue-50);
+      color: var(--prim-blue-700);
+      border: 1px solid var(--prim-blue-200);
+    }
+
+    .role-spv .role-node {
+      background: var(--prim-amber-50);
+      color: var(--prim-amber-800);
+      border: 1px solid var(--prim-amber-200);
+    }
+
+    .role-adm .role-node {
+      background: var(--prim-red-50);
+      color: var(--prim-red-700);
+      border: 1px solid var(--prim-red-200);
+    }
+
+    .role-mgr .role-node {
+      background: var(--prim-emerald-50);
+      color: var(--prim-emerald-700);
+      border: 1px solid var(--prim-emerald-200);
+    }
+
+    .role-sub {
+      font-size: 12px;
+      color: var(--sem-fg-secondary);
+      margin: 0;
+      line-height: 1.4;
+    }
 
     section.chapter {
-      background: var(--sem-bg-surface); border: 1px solid var(--sem-border-default); border-radius: var(--prim-radius-lg);
-      padding: 28px 30px; margin-bottom: 22px; box-shadow: var(--card-shadow); scroll-margin-top: 20px;
+      background: var(--sem-bg-surface);
+      border: 1px solid var(--sem-border-default);
+      border-radius: var(--prim-radius-lg);
+      padding: 28px 30px;
+      margin-bottom: 22px;
+      box-shadow: var(--card-shadow);
+      scroll-margin-top: 20px;
     }
+
     .chapter-head {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 14px;
-      margin-bottom: 18px; border-bottom: 2px solid var(--prim-red-50);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 14px;
+      margin-bottom: 18px;
+      border-bottom: 2px solid var(--prim-red-50);
     }
-    .chapter-head-left { display: flex; align-items: center; gap: 12px; }
+
+    .chapter-head-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
     .chapter-num {
-      font-family: var(--prim-font-mono); font-size: 12px; font-weight: 700; color: var(--prim-white);
-      background: var(--prim-red-600); padding: 4px 10px; border-radius: 8px; letter-spacing: 0.04em;
+      font-family: var(--prim-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--prim-white);
+      background: var(--prim-red-600);
+      padding: 4px 10px;
+      border-radius: 8px;
+      letter-spacing: 0.04em;
     }
-    .chapter h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.015em; color: var(--prim-slate-900); }
+
+    .chapter h2 {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      color: var(--prim-slate-900);
+    }
+
     .route-pill {
-      font-family: var(--prim-font-mono); font-size: 11px; font-weight: 700; color: var(--prim-red-700);
-      background: var(--prim-red-50); border: 1px solid var(--prim-red-200); padding: 3px 9px; border-radius: var(--prim-radius-pill); white-space: nowrap;
+      font-family: var(--prim-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--prim-red-700);
+      background: var(--prim-red-50);
+      border: 1px solid var(--prim-red-200);
+      padding: 3px 9px;
+      border-radius: var(--prim-radius-pill);
+      white-space: nowrap;
     }
-    h3 { margin: 22px 0 10px; font-size: 15px; font-weight: 800; color: var(--prim-maroon-800); display: flex; align-items: center; gap: 8px; }
-    h3::before { content: ""; width: 4px; height: 15px; border-radius: 3px; background: var(--prim-red-600); display: inline-block; }
-    p { margin: 0 0 12px; color: var(--prim-slate-700); }
-    ul, ol { margin: 0 0 14px; padding-left: 22px; color: var(--prim-slate-700); }
-    li { margin-bottom: 7px; }
-    li strong { color: var(--prim-slate-900); }
 
-    .steps { list-style: none; padding: 0; margin: 10px 0 16px; display: grid; gap: 10px; counter-reset: step; }
+    h3 {
+      margin: 22px 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--prim-maroon-800);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    h3::before {
+      content: "";
+      width: 4px;
+      height: 15px;
+      border-radius: 3px;
+      background: var(--prim-red-600);
+      display: inline-block;
+    }
+
+    p {
+      margin: 0 0 12px;
+      color: var(--prim-slate-700);
+    }
+
+    ul,
+    ol {
+      margin: 0 0 14px;
+      padding-left: 22px;
+      color: var(--prim-slate-700);
+    }
+
+    li {
+      margin-bottom: 7px;
+    }
+
+    li strong {
+      color: var(--prim-slate-900);
+    }
+
+    .steps {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 16px;
+      display: grid;
+      gap: 10px;
+      counter-reset: step;
+    }
+
     .steps li {
-      counter-increment: step; display: grid; grid-template-columns: 30px 1fr; gap: 12px; align-items: start;
-      background: var(--prim-slate-50); border: 1px solid var(--sem-border-default); border-radius: 12px; padding: 12px 14px; margin: 0;
-    }
-    .steps li::before {
-      content: counter(step); width: 28px; height: 28px; border-radius: 8px; background: var(--prim-red-600); color: var(--prim-white);
-      font-family: var(--prim-font-mono); font-size: 12px; font-weight: 700; display: grid; place-items: center; margin-top: 1px;
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 30px 1fr;
+      gap: 12px;
+      align-items: start;
+      background: var(--prim-slate-50);
+      border: 1px solid var(--sem-border-default);
+      border-radius: 12px;
+      padding: 12px 14px;
+      margin: 0;
     }
 
-    .table-wrap { overflow-x: auto; margin: 12px 0 16px; border-radius: 12px; border: 1px solid var(--sem-border-default); }
-    table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--sem-border-default); vertical-align: top; }
-    th { background: var(--table-head-bg); font-size: 11.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--prim-slate-700); }
-    tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:nth-child(even) td { background: #FCFDFF; }
+    .steps li::before {
+      content: counter(step);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      background: var(--prim-red-600);
+      color: var(--prim-white);
+      font-family: var(--prim-font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      display: grid;
+      place-items: center;
+      margin-top: 1px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 16px;
+      border-radius: 12px;
+      border: 1px solid var(--sem-border-default);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--sem-border-default);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--table-head-bg);
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--prim-slate-700);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: 0;
+    }
+
+    tbody tr:nth-child(even) td {
+      background: #FCFDFF;
+    }
 
     code {
-      font-family: var(--prim-font-mono); font-size: 12.5px; background: var(--prim-red-50); color: var(--prim-red-700);
-      border: 1px solid rgba(214, 31, 38, 0.14); padding: 1.5px 6px; border-radius: 6px;
+      font-family: var(--prim-font-mono);
+      font-size: 12.5px;
+      background: var(--prim-red-50);
+      color: var(--prim-red-700);
+      border: 1px solid rgba(214, 31, 38, 0.14);
+      padding: 1.5px 6px;
+      border-radius: 6px;
     }
-    .copy-chip { cursor: pointer; transition: background 0.15s, border-color 0.15s; }
-    .copy-chip:hover { background: var(--prim-red-100); border-color: var(--prim-red-600); }
-    .code-block { position: relative; margin: 8px 0 14px; }
+
+    .copy-chip {
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .copy-chip:hover {
+      background: var(--prim-red-100);
+      border-color: var(--prim-red-600);
+    }
+
+    .code-block {
+      position: relative;
+      margin: 8px 0 14px;
+    }
+
     pre {
-      margin: 0; background: var(--prim-slate-900); color: #F1F5F9; padding: 14px 56px 14px 16px;
-      border-radius: 12px; overflow-x: auto; font-family: var(--prim-font-mono); font-size: 12.5px; line-height: 1.6;
+      margin: 0;
+      background: var(--prim-slate-900);
+      color: #F1F5F9;
+      padding: 14px 56px 14px 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-family: var(--prim-font-mono);
+      font-size: 12.5px;
+      line-height: 1.6;
     }
-    pre code { background: none; border: 0; color: inherit; padding: 0; }
+
+    pre code {
+      background: none;
+      border: 0;
+      color: inherit;
+      padding: 0;
+    }
+
     .copy-btn {
-      position: absolute; top: 10px; right: 10px; background: rgba(255, 255, 255, 0.1); color: #E2E8F0;
-      border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 7px; padding: 4px 9px;
-      font-family: var(--prim-font-mono); font-size: 11px; font-weight: 700; cursor: pointer;
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #E2E8F0;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 7px;
+      padding: 4px 9px;
+      font-family: var(--prim-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
     }
-    .copy-btn:hover { background: var(--prim-red-600); border-color: var(--prim-red-600); color: #fff; }
+
+    .copy-btn:hover {
+      background: var(--prim-red-600);
+      border-color: var(--prim-red-600);
+      color: #fff;
+    }
 
     kbd {
-      display: inline-block; padding: 2px 7px; font-family: var(--prim-font-mono); font-size: 11.5px; font-weight: 700;
-      background: var(--prim-white); color: var(--prim-slate-900); border: 1px solid var(--prim-slate-300); border-bottom-width: 2.5px; border-radius: 6px;
+      display: inline-block;
+      padding: 2px 7px;
+      font-family: var(--prim-font-mono);
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--prim-white);
+      color: var(--prim-slate-900);
+      border: 1px solid var(--prim-slate-300);
+      border-bottom-width: 2.5px;
+      border-radius: 6px;
     }
+
     .callout {
-      display: flex; gap: 12px; align-items: flex-start; background: var(--prim-red-50); border: 1px solid var(--prim-red-200);
-      border-left: 4px solid var(--prim-red-600); padding: 13px 16px; border-radius: 12px; margin: 14px 0 16px; font-size: 13.5px; color: var(--prim-slate-900);
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: var(--prim-red-50);
+      border: 1px solid var(--prim-red-200);
+      border-left: 4px solid var(--prim-red-600);
+      padding: 13px 16px;
+      border-radius: 12px;
+      margin: 14px 0 16px;
+      font-size: 13.5px;
+      color: var(--prim-slate-900);
     }
+
     .callout-icon {
-      width: 22px; height: 22px; border-radius: 50%; background: var(--prim-red-600); color: #fff;
-      display: grid; place-items: center; font-size: 12px; font-weight: 800; flex-shrink: 0; margin-top: 1px;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--prim-red-600);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
     }
-    .pill { display: inline-flex; align-items: center; gap: 5px; padding: 2px 9px; border-radius: var(--prim-radius-pill); font-family: var(--prim-font-mono); font-size: 11px; font-weight: 700; }
-    .pill-green { background: var(--prim-emerald-50); color: var(--prim-emerald-700); border: 1px solid var(--prim-emerald-200); }
-    .pill-amber { background: var(--prim-amber-50); color: var(--prim-amber-800); border: 1px solid var(--prim-amber-200); }
-    .pill-red { background: var(--prim-red-50); color: var(--prim-red-700); border: 1px solid var(--prim-red-200); }
-    .pill-blue { background: var(--prim-blue-50); color: var(--prim-blue-700); border: 1px solid var(--prim-blue-200); }
 
-    .hotkey-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 12px 0 6px; }
-    .hotkey-item { background: var(--prim-slate-50); border: 1px solid var(--sem-border-default); border-radius: 10px; padding: 10px; text-align: center; }
-    .hotkey-item span { display: block; margin-top: 6px; font-size: 11.5px; font-weight: 600; color: var(--sem-fg-secondary); }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: var(--prim-radius-pill);
+      font-family: var(--prim-font-mono);
+      font-size: 11px;
+      font-weight: 700;
+    }
 
-    .diagram-box { background: var(--prim-slate-50); border: 1px solid var(--sem-border-default); border-radius: 14px; padding: 18px; margin: 14px 0 18px; overflow-x: auto; }
+    .pill-green {
+      background: var(--prim-emerald-50);
+      color: var(--prim-emerald-700);
+      border: 1px solid var(--prim-emerald-200);
+    }
+
+    .pill-amber {
+      background: var(--prim-amber-50);
+      color: var(--prim-amber-800);
+      border: 1px solid var(--prim-amber-200);
+    }
+
+    .pill-red {
+      background: var(--prim-red-50);
+      color: var(--prim-red-700);
+      border: 1px solid var(--prim-red-200);
+    }
+
+    .pill-blue {
+      background: var(--prim-blue-50);
+      color: var(--prim-blue-700);
+      border: 1px solid var(--prim-blue-200);
+    }
+
+    .hotkey-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin: 12px 0 6px;
+    }
+
+    .hotkey-item {
+      background: var(--prim-slate-50);
+      border: 1px solid var(--sem-border-default);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+
+    .hotkey-item span {
+      display: block;
+      margin-top: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--sem-fg-secondary);
+    }
+
+    .diagram-box {
+      background: var(--prim-slate-50);
+      border: 1px solid var(--sem-border-default);
+      border-radius: 14px;
+      padding: 18px;
+      margin: 14px 0 18px;
+      overflow-x: auto;
+    }
 
     footer.doc-footer {
-      margin-top: 32px; padding: 20px 24px; background: var(--prim-white); border: 1px solid var(--sem-border-default);
-      border-radius: var(--prim-radius-lg); display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+      margin-top: 32px;
+      padding: 20px 24px;
+      background: var(--prim-white);
+      border: 1px solid var(--sem-border-default);
+      border-radius: var(--prim-radius-lg);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
-    .footer-brand { display: flex; align-items: center; gap: 14px; }
-    .footer-brand img { height: 42px; width: auto; }
-    .footer-brand div { font-size: 12.5px; color: var(--sem-fg-secondary); }
-    .footer-brand strong { display: block; color: var(--prim-slate-900); font-size: 13.5px; }
+
+    .footer-brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .footer-brand img {
+      height: 42px;
+      width: auto;
+    }
+
+    .footer-brand div {
+      font-size: 12.5px;
+      color: var(--sem-fg-secondary);
+    }
+
+    .footer-brand strong {
+      display: block;
+      color: var(--prim-slate-900);
+      font-size: 13.5px;
+    }
 
     .toast {
-      position: fixed; right: 20px; bottom: 20px; background: var(--prim-maroon-900); color: var(--prim-white);
-      border: 1px solid rgba(255,255,255,.15); padding: 10px 16px; border-radius: 10px; font-size: 12.5px; font-weight: 700;
-      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28); opacity: 0; transform: translateY(8px); pointer-events: none;
-      transition: opacity 0.2s, transform 0.2s; z-index: 80;
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--prim-maroon-900);
+      color: var(--prim-white);
+      border: 1px solid rgba(255, 255, 255, .15);
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28);
+      opacity: 0;
+      transform: translateY(8px);
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
     }
-    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
 
     @media (max-width: 1024px) {
-      .shell { grid-template-columns: 1fr; }
-      .mobile-bar { display: flex; }
-      aside.sidebar { position: fixed; inset: 0 auto 0 0; width: 290px; transform: translateX(-100%); transition: transform 0.22s ease; }
-      aside.sidebar.open { transform: translateX(0); box-shadow: 0 0 0 100vw rgba(15, 23, 42, 0.5); }
-      main.content { padding: 22px 18px 60px; }
-      .cover-body { grid-template-columns: 1fr; padding: 24px 22px; }
-      .cover-stats { grid-template-columns: repeat(2, 1fr); }
-      .stat-cell:nth-child(2) { border-right: 0; }
-      .stat-cell:nth-child(1), .stat-cell:nth-child(2) { border-bottom: 1px solid var(--sem-border-default); }
-      .role-strip { grid-template-columns: repeat(2, 1fr); }
-      .hotkey-grid { grid-template-columns: repeat(2, 1fr); }
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .mobile-bar {
+        display: flex;
+      }
+
+      aside.sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        width: 290px;
+        transform: translateX(-100%);
+        transition: transform 0.22s ease;
+      }
+
+      aside.sidebar.open {
+        transform: translateX(0);
+        box-shadow: 0 0 0 100vw rgba(15, 23, 42, 0.5);
+      }
+
+      main.content {
+        padding: 22px 18px 60px;
+      }
+
+      .cover-body {
+        grid-template-columns: 1fr;
+        padding: 24px 22px;
+      }
+
+      .cover-stats {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .stat-cell:nth-child(2) {
+        border-right: 0;
+      }
+
+      .stat-cell:nth-child(1),
+      .stat-cell:nth-child(2) {
+        border-bottom: 1px solid var(--sem-border-default);
+      }
+
+      .role-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .hotkey-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
     }
 
     @media print {
-      @page { size: A4; margin: 14mm 14mm 16mm; }
-      .progress-track, aside.sidebar, .mobile-bar, .copy-btn, .toast, .role-strip { display: none !important; }
-      .shell { display: block; }
-      body { background: #FFFFFF; font-size: 10.5pt; }
-      main.content { max-width: none; padding: 0; }
-      .cover, section.chapter, footer.doc-footer { box-shadow: none !important; border-color: #CBD5E1; break-inside: avoid-page; }
-      .cover-ribbon, .chapter-num, .steps li::before, .callout-icon { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-      section.chapter { padding: 18px 20px; margin-bottom: 14px; }
+      @page {
+        size: A4;
+        margin: 14mm 14mm 16mm;
+      }
+
+      .progress-track,
+      aside.sidebar,
+      .mobile-bar,
+      .copy-btn,
+      .toast,
+      .role-strip {
+        display: none !important;
+      }
+
+      .shell {
+        display: block;
+      }
+
+      body {
+        background: #FFFFFF;
+        font-size: 10.5pt;
+      }
+
+      main.content {
+        max-width: none;
+        padding: 0;
+      }
+
+      .cover,
+      section.chapter,
+      footer.doc-footer {
+        box-shadow: none !important;
+        border-color: #CBD5E1;
+        break-inside: avoid-page;
+      }
+
+      .cover-ribbon,
+      .chapter-num,
+      .steps li::before,
+      .callout-icon {
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      section.chapter {
+        padding: 18px 20px;
+        margin-bottom: 14px;
+      }
     }
   </style>
 </head>
+
 <body>
-  <div class="progress-track" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
 
   <div class="mobile-bar">
     <img data-kopdes-logo src="" alt="Logo KOPDES Merah Putih" />
@@ -402,7 +1145,9 @@
             <div class="cover-eyebrow"><span class="dot"></span>Dokumentasi Operasional · Edisi 2026</div>
             <h1>Buku Panduan Penggunaan <span>Kopdes Mart DIY</span></h1>
             <p class="cover-desc">
-              Panduan operasional resmi <strong>Sistem Informasi Minimarket Koperasi Desa Merah Putih</strong> berbasis arsitektur terdistribusi 5 wilayah — mencakup 4 portal RBAC, mekanisme <em>Offline Store &amp; Forward</em>, dan protokol <em>Two-Phase Commit (2PC)</em>.
+              Panduan operasional resmi <strong>Sistem Informasi Minimarket Koperasi Desa Merah Putih</strong> berbasis
+              arsitektur terdistribusi 5 wilayah — mencakup 4 portal RBAC, mekanisme <em>Offline Store &amp;
+                Forward</em>, dan protokol <em>Two-Phase Commit (2PC)</em>.
             </p>
             <div style="display:flex; flex-wrap:wrap; gap:8px;">
               <span class="pill pill-red">React + Express + 5× MySQL</span>
@@ -417,10 +1162,22 @@
           </div>
         </div>
         <div class="cover-stats tabular-nums">
-          <div class="stat-cell"><div class="stat-val">5 Node</div><div class="stat-lbl">1 Hub Pusat + 4 Gerai</div></div>
-          <div class="stat-cell"><div class="stat-val">4 Portal</div><div class="stat-lbl">Kasir, SPV, Admin, Manajer</div></div>
-          <div class="stat-cell"><div class="stat-val">5× MySQL</div><div class="stat-lbl">Server Fisik (:3311–:3315)</div></div>
-          <div class="stat-cell"><div class="stat-val">100% Live</div><div class="stat-lbl">Auto-Sync + Outbox Worker</div></div>
+          <div class="stat-cell">
+            <div class="stat-val">5 Node</div>
+            <div class="stat-lbl">1 Hub Pusat + 4 Gerai</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-val">4 Portal</div>
+            <div class="stat-lbl">Kasir, SPV, Admin, Manajer</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-val">5× MySQL</div>
+            <div class="stat-lbl">Server Fisik (:3311–:3315)</div>
+          </div>
+          <div class="stat-cell">
+            <div class="stat-val">100% Live</div>
+            <div class="stat-lbl">Auto-Sync + Outbox Worker</div>
+          </div>
         </div>
       </header>
 
@@ -451,67 +1208,124 @@
           </div>
           <span class="route-pill">5 Wilayah DIY</span>
         </div>
-        <p>Kopdes Mart DIY menghubungkan 1 <strong>Gudang Pusat (Master Hub)</strong> di Kota Yogyakarta dengan 4 <strong>Gerai Cabang Kecamatan</strong> di seluruh kabupaten DIY. Seluruh data stok dipartisi secara horizontal (<em>Horizontal Fragmentation</em>) ke 5 server MySQL independen (<code>:3311</code>–<code>:3315</code>) per <code>cabang_kode</code>.</p>
+        <p>Kopdes Mart DIY menghubungkan 1 <strong>Gudang Pusat (Master Hub)</strong> di Kota Yogyakarta dengan 4
+          <strong>Gerai Cabang Kecamatan</strong> di seluruh kabupaten DIY. Seluruh data stok dipartisi secara
+          horizontal (<em>Horizontal Fragmentation</em>) ke 5 server MySQL independen
+          (<code>:3311</code>–<code>:3315</code>) per <code>cabang_kode</code>.
+        </p>
 
         <div class="table-wrap">
           <table class="tabular-nums">
             <thead>
-              <tr><th>Kode Node</th><th>Nama Lokasi</th><th>Wilayah</th><th>Jenis</th><th>IP Simulasi</th><th>Port MySQL</th></tr>
+              <tr>
+                <th>Kode Node</th>
+                <th>Nama Lokasi</th>
+                <th>Wilayah</th>
+                <th>Jenis</th>
+                <th>IP Simulasi</th>
+                <th>Port MySQL</th>
+              </tr>
             </thead>
             <tbody>
-              <tr><td><code>NODE-1</code></td><td><strong>Gudang Pusat Umbulharjo</strong></td><td>Kota Yogyakarta</td><td><span class="pill pill-red">PUSAT</span></td><td><code>103.11.20.1</code></td><td><code>:3311 / kopdes_node1</code></td></tr>
-              <tr><td><code>NODE-2</code></td><td>Gerai Depok</td><td>Sleman</td><td><span class="pill pill-blue">CABANG</span></td><td><code>192.168.2.1</code></td><td><code>:3312 / kopdes_node2</code></td></tr>
-              <tr><td><code>NODE-3</code></td><td>Gerai Sewon</td><td>Bantul</td><td><span class="pill pill-blue">CABANG</span></td><td><code>192.168.3.1</code></td><td><code>:3313 / kopdes_node3</code></td></tr>
-              <tr><td><code>NODE-4</code></td><td>Gerai Wates</td><td>Kulon Progo</td><td><span class="pill pill-blue">CABANG</span></td><td><code>192.168.4.1</code></td><td><code>:3314 / kopdes_node4</code></td></tr>
-              <tr><td><code>NODE-5</code></td><td>Gerai Wonosari</td><td>Gunungkidul</td><td><span class="pill pill-blue">CABANG</span></td><td><code>192.168.5.1</code></td><td><code>:3315 / kopdes_node5</code></td></tr>
+              <tr>
+                <td><code>NODE-1</code></td>
+                <td><strong>Gudang Pusat Umbulharjo</strong></td>
+                <td>Kota Yogyakarta</td>
+                <td><span class="pill pill-red">PUSAT</span></td>
+                <td><code>103.11.20.1</code></td>
+                <td><code>:3311 / kopdes_node1</code></td>
+              </tr>
+              <tr>
+                <td><code>NODE-2</code></td>
+                <td>Gerai Depok</td>
+                <td>Sleman</td>
+                <td><span class="pill pill-blue">CABANG</span></td>
+                <td><code>192.168.2.1</code></td>
+                <td><code>:3312 / kopdes_node2</code></td>
+              </tr>
+              <tr>
+                <td><code>NODE-3</code></td>
+                <td>Gerai Sewon</td>
+                <td>Bantul</td>
+                <td><span class="pill pill-blue">CABANG</span></td>
+                <td><code>192.168.3.1</code></td>
+                <td><code>:3313 / kopdes_node3</code></td>
+              </tr>
+              <tr>
+                <td><code>NODE-4</code></td>
+                <td>Gerai Wates</td>
+                <td>Kulon Progo</td>
+                <td><span class="pill pill-blue">CABANG</span></td>
+                <td><code>192.168.4.1</code></td>
+                <td><code>:3314 / kopdes_node4</code></td>
+              </tr>
+              <tr>
+                <td><code>NODE-5</code></td>
+                <td>Gerai Wonosari</td>
+                <td>Gunungkidul</td>
+                <td><span class="pill pill-blue">CABANG</span></td>
+                <td><code>192.168.5.1</code></td>
+                <td><code>:3315 / kopdes_node5</code></td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <h3>Alur Keterhubungan Antar-Portal &amp; Basis Data</h3>
         <div class="diagram-box">
-          <svg viewBox="0 0 840 245" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', Segoe UI, sans-serif">
+          <svg viewBox="0 0 840 245" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg"
+            font-family="'Plus Jakarta Sans', Segoe UI, sans-serif">
             <defs>
-              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#D61F26"/>
+              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#D61F26" />
               </marker>
-              <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B"/>
+              <marker id="arrSlate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748B" />
               </marker>
             </defs>
-            <rect x="12" y="16" width="190" height="78" rx="12" fill="#FFF5F5" stroke="#D61F26" stroke-width="1.8"/>
-            <text x="107" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#8B262B">Admin Gudang (NODE-1)</text>
+            <rect x="12" y="16" width="190" height="78" rx="12" fill="#FFF5F5" stroke="#D61F26" stroke-width="1.8" />
+            <text x="107" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#8B262B">Admin Gudang
+              (NODE-1)</text>
             <text x="107" y="58" text-anchor="middle" font-size="10.5" fill="#475569">Katalog · Harga · PO · 2PC</text>
-            <text x="107" y="77" text-anchor="middle" font-size="10" font-weight="700" fill="#D61F26">/admin-gudang</text>
+            <text x="107" y="77" text-anchor="middle" font-size="10" font-weight="700"
+              fill="#D61F26">/admin-gudang</text>
 
-            <rect x="224" y="16" width="190" height="78" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
-            <text x="319" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">Supervisor (NODE-2)</text>
-            <text x="319" y="58" text-anchor="middle" font-size="10.5" fill="#475569">Void PIN · Stok 5 · Mutasi · EOD</text>
+            <rect x="224" y="16" width="190" height="78" rx="12" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+            <text x="319" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#92400E">Supervisor
+              (NODE-2)</text>
+            <text x="319" y="58" text-anchor="middle" font-size="10.5" fill="#475569">Void PIN · Stok 5 · Mutasi ·
+              EOD</text>
             <text x="319" y="77" text-anchor="middle" font-size="10" font-weight="700" fill="#B45309">/supervisor</text>
 
-            <rect x="436" y="16" width="190" height="78" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8"/>
-            <text x="531" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#1E40AF">Kasir POS (NODE-2/3)</text>
+            <rect x="436" y="16" width="190" height="78" rx="12" fill="#EFF6FF" stroke="#2563EB" stroke-width="1.8" />
+            <text x="531" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#1E40AF">Kasir POS
+              (NODE-2/3)</text>
             <text x="531" y="58" text-anchor="middle" font-size="10.5" fill="#475569">Checkout · Auto-Sync · Void</text>
             <text x="531" y="77" text-anchor="middle" font-size="10" font-weight="700" fill="#1D4ED8">/pos</text>
 
-            <rect x="648" y="16" width="180" height="78" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
-            <text x="738" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">Manajer DIY (HQ)</text>
+            <rect x="648" y="16" width="180" height="78" rx="12" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+            <text x="738" y="40" text-anchor="middle" font-size="12" font-weight="800" fill="#065F46">Manajer DIY
+              (HQ)</text>
             <text x="738" y="58" text-anchor="middle" font-size="10.5" fill="#475569">KPI · Health · Audit · RAT</text>
             <text x="738" y="77" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">/manajer</text>
 
-            <line x1="224" y1="44" x2="205" y2="44" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)"/>
-            <line x1="202" y1="64" x2="221" y2="64" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)"/>
-            <line x1="436" y1="54" x2="417" y2="54" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)"/>
+            <line x1="224" y1="44" x2="205" y2="44" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)" />
+            <line x1="202" y1="64" x2="221" y2="64" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)" />
+            <line x1="436" y1="54" x2="417" y2="54" stroke="#D61F26" stroke-width="1.6" marker-end="url(#arrRed)" />
 
-            <rect x="120" y="148" width="600" height="80" rx="14" fill="#4A080C"/>
-            <rect x="120" y="148" width="600" height="6" rx="3" fill="#D61F26"/>
-            <text x="420" y="180" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFFFFF">Server Terpadu (:3000)  ↔  5× MySQL (:3311–:3315)</text>
-            <text x="420" y="204" text-anchor="middle" font-size="11" fill="#FECACA">stok_cabang (FOR UPDATE) · transaksi_pos (Idempoten) · mutasi_stok (2PC) · outbox_sync · audit_log</text>
+            <rect x="120" y="148" width="600" height="80" rx="14" fill="#4A080C" />
+            <rect x="120" y="148" width="600" height="6" rx="3" fill="#D61F26" />
+            <text x="420" y="180" text-anchor="middle" font-size="13.5" font-weight="800" fill="#FFFFFF">Server Terpadu
+              (:3000) ↔ 5× MySQL (:3311–:3315)</text>
+            <text x="420" y="204" text-anchor="middle" font-size="11" fill="#FECACA">stok_cabang (FOR UPDATE) ·
+              transaksi_pos (Idempoten) · mutasi_stok (2PC) · outbox_sync · audit_log</text>
 
-            <line x1="107" y1="94" x2="235" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)"/>
-            <line x1="319" y1="94" x2="355" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)"/>
-            <line x1="531" y1="94" x2="490" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)"/>
-            <line x1="738" y1="94" x2="605" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)"/>
+            <line x1="107" y1="94" x2="235" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)" />
+            <line x1="319" y1="94" x2="355" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)" />
+            <line x1="531" y1="94" x2="490" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)" />
+            <line x1="738" y1="94" x2="605" y2="146" stroke="#64748B" stroke-width="1.4" marker-end="url(#arrSlate)" />
           </svg>
         </div>
       </section>
@@ -532,7 +1346,8 @@
                 <pre><code>docker compose up -d
 cd backend
 npm run db:init-5node</code></pre>
-                <button class="copy-btn" type="button" data-copy="docker compose up -d&#10;cd backend&#10;npm run db:init-5node">Salin</button>
+                <button class="copy-btn" type="button"
+                  data-copy="docker compose up -d&#10;cd backend&#10;npm run db:init-5node">Salin</button>
               </div>
             </div>
           </li>
@@ -542,12 +1357,14 @@ npm run db:init-5node</code></pre>
               <div class="code-block">
                 <pre><code>cd frontend && npm install && npm run build
 cd ../backend && npm install && npm start</code></pre>
-                <button class="copy-btn" type="button" data-copy="cd frontend && npm install && npm run build&#10;cd ../backend && npm install && npm start">Salin</button>
+                <button class="copy-btn" type="button"
+                  data-copy="cd frontend && npm install && npm run build&#10;cd ../backend && npm install && npm start">Salin</button>
               </div>
             </div>
           </li>
           <li>
-            <div><strong>Buka Aplikasi di Browser:</strong> Akses <code>http://localhost:3000</code> (UI + API berjalan dalam 1 server terpadu).</div>
+            <div><strong>Buka Aplikasi di Browser:</strong> Akses <code>http://localhost:3000</code> (UI + API berjalan
+              dalam 1 server terpadu).</div>
           </li>
         </ol>
       </section>
@@ -560,12 +1377,22 @@ cd ../backend && npm install && npm start</code></pre>
           </div>
           <span class="route-pill">/login</span>
         </div>
-        <p>Autentikasi menggunakan <strong>JWT</strong> dengan verifikasi peran (<strong>RBAC</strong>). Anda dapat mengetik kredensial manual atau mengklik kartu <strong>Akun Uji Coba 4 Portal</strong> pada halaman login. <em>Klik kode akun di bawah untuk menyalin langsung.</em></p>
+        <p>Autentikasi menggunakan <strong>JWT</strong> dengan verifikasi peran (<strong>RBAC</strong>). Anda dapat
+          mengetik kredensial manual atau mengklik kartu <strong>Akun Uji Coba 4 Portal</strong> pada halaman login.
+          <em>Klik kode akun di bawah untuk menyalin langsung.</em>
+        </p>
 
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>Portal</th><th>Username</th><th>ID Karyawan</th><th>Kata Sandi</th><th>Role &amp; Keterangan</th><th>Node</th></tr>
+              <tr>
+                <th>Portal</th>
+                <th>Username</th>
+                <th>ID Karyawan</th>
+                <th>Kata Sandi</th>
+                <th>Role &amp; Keterangan</th>
+                <th>Node</th>
+              </tr>
             </thead>
             <tbody>
               <tr>
@@ -589,7 +1416,8 @@ cd ../backend && npm install && npm start</code></pre>
                 <td><code class="copy-chip" data-copy="hendro.spv">hendro.spv</code></td>
                 <td><code>SPV-SLM-01</code></td>
                 <td><code class="copy-chip" data-copy="Hendro#Spv26">Hendro#Spv26</code></td>
-                <td><span class="pill pill-amber">SUPERVISOR</span> PIN Void: <code class="copy-chip" data-copy="123456">123456</code></td>
+                <td><span class="pill pill-amber">SUPERVISOR</span> PIN Void: <code class="copy-chip"
+                    data-copy="123456">123456</code></td>
                 <td><code>NODE-2</code></td>
               </tr>
               <tr>
@@ -615,12 +1443,39 @@ cd ../backend && npm install && npm start</code></pre>
         <h3>Daftar Anggota Koperasi (KTA — Diskon Otomatis 5%)</h3>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>ID KTA</th><th>Nama Anggota</th><th>Alamat</th><th>Manfaat</th></tr></thead>
+            <thead>
+              <tr>
+                <th>ID KTA</th>
+                <th>Nama Anggota</th>
+                <th>Alamat</th>
+                <th>Manfaat</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr><td><code class="copy-chip" data-copy="MBR-0091">MBR-0091</code></td><td>Suharto Wijaya</td><td>Depok, Sleman</td><td>Diskon 5% + Poin belanja</td></tr>
-              <tr><td><code class="copy-chip" data-copy="MBR-0092">MBR-0092</code></td><td>Ratna Sari Dewi</td><td>Sewon, Bantul</td><td>Diskon 5% + Poin belanja</td></tr>
-              <tr><td><code class="copy-chip" data-copy="MBR-0093">MBR-0093</code></td><td>Agus Setiawan</td><td>Wates, Kulon Progo</td><td>Diskon 5% + Poin belanja</td></tr>
-              <tr><td><code class="copy-chip" data-copy="MBR-0094">MBR-0094</code></td><td>Endang Sulastri</td><td>Wonosari, Gunungkidul</td><td>Diskon 5% + Poin belanja</td></tr>
+              <tr>
+                <td><code class="copy-chip" data-copy="MBR-0091">MBR-0091</code></td>
+                <td>Suharto Wijaya</td>
+                <td>Depok, Sleman</td>
+                <td>Diskon 5% + Poin belanja</td>
+              </tr>
+              <tr>
+                <td><code class="copy-chip" data-copy="MBR-0092">MBR-0092</code></td>
+                <td>Ratna Sari Dewi</td>
+                <td>Sewon, Bantul</td>
+                <td>Diskon 5% + Poin belanja</td>
+              </tr>
+              <tr>
+                <td><code class="copy-chip" data-copy="MBR-0093">MBR-0093</code></td>
+                <td>Agus Setiawan</td>
+                <td>Wates, Kulon Progo</td>
+                <td>Diskon 5% + Poin belanja</td>
+              </tr>
+              <tr>
+                <td><code class="copy-chip" data-copy="MBR-0094">MBR-0094</code></td>
+                <td>Endang Sulastri</td>
+                <td>Wonosari, Gunungkidul</td>
+                <td>Diskon 5% + Poin belanja</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -634,24 +1489,55 @@ cd ../backend && npm install && npm start</code></pre>
           </div>
           <span class="route-pill">/pos · KASIR</span>
         </div>
-        <p>Melayani transaksi ritel gerai secara cepat dengan dukungan <em>keyboard shortcut</em>, penguncian baris stok anti-<em>overselling</em> (<code>SELECT ... FOR UPDATE</code>), serta mode <strong>Offline Store &amp; Forward</strong> dengan <strong>Auto-Sync</strong>.</p>
+        <p>Melayani transaksi ritel gerai secara cepat dengan dukungan <em>keyboard shortcut</em>, penguncian baris stok
+          anti-<em>overselling</em> (<code>SELECT ... FOR UPDATE</code>), serta mode <strong>Offline Store &amp;
+            Forward</strong> dengan <strong>Auto-Sync</strong>.</p>
 
         <h3>4.1 Transaksi Penjualan (Mode Online)</h3>
         <ol class="steps">
-          <li><div><strong>Pilih atau Scan Produk:</strong> Filter kategori di sidebar (<code>Semua</code>, <code>Sembako</code>, <code>Minyak &amp; Gas</code>, <code>UMKM Desa</code>, <code>Konsumsi</code>), klik kartu produk, atau tekan <kbd>F1</kbd> untuk scan/cari barcode lalu klik <strong>+ Tambah</strong>.</div></li>
-          <li><div><strong>Atur Keranjang &amp; Member:</strong> Sesuaikan jumlah item di panel <strong>Keranjang Belanja</strong>. Tekan <kbd>F2</kbd> (atau ketik <code>MBR-0091</code>) untuk menerapkan <strong>diskon anggota 5%</strong>.</div></li>
-          <li><div><strong>Pembayaran Tunai (<kbd>F9</kbd>) atau QRIS (<kbd>F10</kbd>):</strong> Masukkan nominal tunai atau konfirmasi QR dinamis (countdown 120 detik). Struk thermal otomatis tampil dan stok gerai terpotong secara atomik.</div></li>
+          <li>
+            <div><strong>Pilih atau Scan Produk:</strong> Filter kategori di sidebar (<code>Semua</code>,
+              <code>Sembako</code>, <code>Minyak &amp; Gas</code>, <code>UMKM Desa</code>, <code>Konsumsi</code>), klik
+              kartu produk, atau tekan <kbd>F1</kbd> untuk scan/cari barcode lalu klik <strong>+ Tambah</strong>.
+            </div>
+          </li>
+          <li>
+            <div><strong>Atur Keranjang &amp; Member:</strong> Sesuaikan jumlah item di panel <strong>Keranjang
+                Belanja</strong>. Tekan <kbd>F2</kbd> (atau ketik <code>MBR-0091</code>) untuk menerapkan <strong>diskon
+                anggota 5%</strong>.</div>
+          </li>
+          <li>
+            <div><strong>Pembayaran Tunai (<kbd>F9</kbd>) atau QRIS (<kbd>F10</kbd>):</strong> Masukkan nominal tunai
+              atau konfirmasi QR dinamis (countdown 120 detik). Struk thermal otomatis tampil dan stok gerai terpotong
+              secara atomik.</div>
+          </li>
         </ol>
 
         <h3>4.2 Mode Offline (Store &amp; Forward) &amp; Auto-Sync Idempoten</h3>
         <ol class="steps">
-          <li><div>Klik tombol <strong>Simulasi Offline</strong> di pojok kanan atas topbar. Status berubah menjadi <span class="pill pill-amber">OFFLINE (0 Antrean)</span>.</div></li>
-          <li><div>Lakukan transaksi seperti biasa. Struk disimpan pada <code>localStorage</code> browser sementara stok server belum dipotong.</div></li>
-          <li><div>Klik <strong>Hubungkan</strong> untuk menyambungkan kembali. Jika opsi <strong>Auto-Sync</strong> aktif, antrean otomatis dikirimkan dalam 3 detik (dengan <em>Exponential Backoff</em> <code>5d → 15d → 45d</code> bila gagal), atau klik <strong>Sync Antrean</strong> secara manual. Tiap struk dievaluasi berdasarkan <code>no_struk</code> (<em>idempotency key</em>): <span class="pill pill-green">COMMITTED</span>, <span class="pill pill-amber">DUPLICATE</span>, atau <span class="pill pill-red">ABORT</span>.</div></li>
+          <li>
+            <div>Klik tombol <strong>Simulasi Offline</strong> di pojok kanan atas topbar. Status berubah menjadi <span
+                class="pill pill-amber">OFFLINE (0 Antrean)</span>.</div>
+          </li>
+          <li>
+            <div>Lakukan transaksi seperti biasa. Struk disimpan pada <code>localStorage</code> browser sementara stok
+              server belum dipotong.</div>
+          </li>
+          <li>
+            <div>Klik <strong>Hubungkan</strong> untuk menyambungkan kembali. Jika opsi <strong>Auto-Sync</strong>
+              aktif, antrean otomatis dikirimkan dalam 3 detik (dengan <em>Exponential Backoff</em>
+              <code>5d → 15d → 45d</code> bila gagal), atau klik <strong>Sync Antrean</strong> secara manual. Tiap struk
+              dievaluasi berdasarkan <code>no_struk</code> (<em>idempotency key</em>): <span
+                class="pill pill-green">COMMITTED</span>, <span class="pill pill-amber">DUPLICATE</span>, atau <span
+                class="pill pill-red">ABORT</span>.
+            </div>
+          </li>
         </ol>
 
         <h3>4.3 Pengajuan Pembatalan Struk (Void)</h3>
-        <p>Pada panel <strong>Riwayat Struk</strong> di bagian bawah katalog (atau tombol cepat di bawah keranjang), klik ajukan <strong>Void</strong> pada struk tersinkron yang ingin dibatalkan, isi alasan pembatalan, lalu kirim ke antrean otorisasi Supervisor.</p>
+        <p>Pada panel <strong>Riwayat Struk</strong> di bagian bawah katalog (atau tombol cepat di bawah keranjang),
+          klik ajukan <strong>Void</strong> pada struk tersinkron yang ingin dibatalkan, isi alasan pembatalan, lalu
+          kirim ke antrean otorisasi Supervisor.</p>
 
         <h3>4.4 Pintasan Keyboard Kasir</h3>
         <div class="hotkey-grid">
@@ -673,10 +1559,27 @@ cd ../backend && npm install && npm start</code></pre>
         </div>
         <p>Mengelola kontrol operasional harian gerai cabang melalui 4 menu utama di sidebar kiri:</p>
         <ol class="steps">
-          <li><div><strong>Persetujuan Void PIN:</strong> Tinjau pengajuan batal struk dari kasir (atau ajukan void langsung), klik setujui, lalu masukkan <strong>PIN 6 digit</strong> (<code class="copy-chip" data-copy="123456">123456</code>). Struk berubah menjadi <code>VOIDED</code> dan stok gerai otomatis pulih di Master &amp; Edge DB.</div></li>
-          <li><div><strong>Cek Stok 5 Wilayah:</strong> Jalankan <em>Distributed Stock Query</em> secara <em>live search</em> ke 5 server MySQL sekaligus untuk membandingkan stok produk di <code>NODE-1</code> hingga <code>NODE-5</code>.</div></li>
-          <li><div><strong>Minta Mutasi Stok:</strong> Isi form permintaan suplai (Node Asal, Node Tujuan, Produk, Qty, Catatan) agar masuk ke antrean <strong>Mutasi Stok 2PC</strong> milik Admin Gudang.</div></li>
-          <li><div><strong>Tutup Shift (EOD):</strong> Verifikasi rekap akhir shift gerai mencakup jumlah transaksi valid/void, total Tunai, total QRIS, total diskon, dan omzet bersih, lalu simpan &amp; cetak Berita Acara Closing EOD.</div></li>
+          <li>
+            <div><strong>Persetujuan Void PIN:</strong> Tinjau pengajuan batal struk dari kasir (atau ajukan void
+              langsung), klik setujui, lalu masukkan <strong>PIN 6 digit</strong> (<code class="copy-chip"
+                data-copy="123456">123456</code>). Struk berubah menjadi <code>VOIDED</code> dan stok gerai otomatis
+              pulih di Master &amp; Edge DB.</div>
+          </li>
+          <li>
+            <div><strong>Cek Stok 5 Wilayah:</strong> Jalankan <em>Distributed Stock Query</em> secara <em>live
+                search</em> ke 5 server MySQL sekaligus untuk membandingkan stok produk di <code>NODE-1</code> hingga
+              <code>NODE-5</code>.
+            </div>
+          </li>
+          <li>
+            <div><strong>Minta Mutasi Stok:</strong> Isi form permintaan suplai (Node Asal, Node Tujuan, Produk, Qty,
+              Catatan) agar masuk ke antrean <strong>Mutasi Stok 2PC</strong> milik Admin Gudang.</div>
+          </li>
+          <li>
+            <div><strong>Tutup Shift (EOD):</strong> Verifikasi rekap akhir shift gerai mencakup jumlah transaksi
+              valid/void, total Tunai, total QRIS, total diskon, dan omzet bersih, lalu simpan &amp; cetak Berita Acara
+              Closing EOD.</div>
+          </li>
         </ol>
       </section>
 
@@ -688,44 +1591,72 @@ cd ../backend && npm install && npm start</code></pre>
           </div>
           <span class="route-pill">/admin-gudang · ADMIN_PUSAT</span>
         </div>
-        <p>Pusat kendali katalog, harga nasional, penerimaan pemasok, dan koordinator <strong>Two-Phase Commit (2PC)</strong> di <code>NODE-1</code> (Gudang Pusat Umbulharjo):</p>
+        <p>Pusat kendali katalog, harga nasional, penerimaan pemasok, dan koordinator <strong>Two-Phase Commit
+            (2PC)</strong> di <code>NODE-1</code> (Gudang Pusat Umbulharjo):</p>
         <ol class="steps">
-          <li><div><strong>Master Katalog Produk:</strong> Tambah, ubah, dan hapus data produk induk (barcode, nama, kategori, origin <code>UMKM Desa</code>/<code>Pabrikan</code>, satuan, HPP, dan harga jual) yang otomatis direplikasi ke 5 server DB.</div></li>
-          <li><div><strong>Broadcast Update Harga:</strong> Ubah harga jual nasional dan siarkan serentak ke 5 node. Riwayat tersimpan di <code>broadcast_harga</code> dan peristiwa replikasi ditulis ke <code>outbox_sync</code>.</div></li>
-          <li><div><strong>Matriks Stok 5 Wilayah:</strong> Pantau matriks stok fisik seluruh produk dari 5 database node secara bersamaan untuk mendeteksi gerai yang stoknya menipis.</div></li>
-          <li><div><strong>Mutasi Stok 2PC:</strong> Klik permintaan cabang pada antrean <code>PENDING</code> (atau isi manual), lalu jalankan <strong>Eksekusi 2PC</strong> lintas dua server DB secara atomik. Tersedia opsi simulasi timeout/node offline untuk menguji <em>Global Rollback</em>.</div></li>
-          <li><div><strong>Inbound PO Supplier:</strong> Input No. PO, No. Surat Jalan, pemasok, total barang datang, dan barang rusak/retur. Stok lolos QC (<code>Total Datang - Rusak</code>) otomatis menambah stok <code>NODE-1</code>.</div></li>
+          <li>
+            <div><strong>Master Katalog Produk:</strong> Tambah, ubah, dan hapus data produk induk (barcode, nama,
+              kategori, origin <code>UMKM Desa</code>/<code>Pabrikan</code>, satuan, HPP, dan harga jual) yang otomatis
+              direplikasi ke 5 server DB.</div>
+          </li>
+          <li>
+            <div><strong>Broadcast Update Harga:</strong> Ubah harga jual nasional dan siarkan serentak ke 5 node.
+              Riwayat tersimpan di <code>broadcast_harga</code> dan peristiwa replikasi ditulis ke
+              <code>outbox_sync</code>.
+            </div>
+          </li>
+          <li>
+            <div><strong>Matriks Stok 5 Wilayah:</strong> Pantau matriks stok fisik seluruh produk dari 5 database node
+              secara bersamaan untuk mendeteksi gerai yang stoknya menipis.</div>
+          </li>
+          <li>
+            <div><strong>Mutasi Stok 2PC:</strong> Klik permintaan cabang pada antrean <code>PENDING</code> (atau isi
+              manual), lalu jalankan <strong>Eksekusi 2PC</strong> lintas dua server DB secara atomik. Tersedia opsi
+              simulasi timeout/node offline untuk menguji <em>Global Rollback</em>.</div>
+          </li>
+          <li>
+            <div><strong>Inbound PO Supplier:</strong> Input No. PO, No. Surat Jalan, pemasok, total barang datang, dan
+              barang rusak/retur. Stok lolos QC (<code>Total Datang - Rusak</code>) otomatis menambah stok
+              <code>NODE-1</code>.
+            </div>
+          </li>
         </ol>
 
         <h3>Alur Protokol Two-Phase Commit (2PC)</h3>
         <div class="diagram-box">
-          <svg viewBox="0 0 820 132" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg" font-family="'Plus Jakarta Sans', Segoe UI, sans-serif">
+          <svg viewBox="0 0 820 132" width="100%" height="auto" xmlns="http://www.w3.org/2000/svg"
+            font-family="'Plus Jakarta Sans', Segoe UI, sans-serif">
             <defs>
               <marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">
-                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
               </marker>
             </defs>
-            <rect x="10" y="34" width="165" height="64" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6"/>
+            <rect x="10" y="34" width="165" height="64" rx="10" fill="#F8FAFC" stroke="#94A3B8" stroke-width="1.6" />
             <text x="92" y="61" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0F172A">1. PENDING</text>
             <text x="92" y="79" text-anchor="middle" font-size="10" fill="#475569">Catat Ledger 2PC</text>
 
-            <line x1="175" y1="66" x2="210" y2="66" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)"/>
+            <line x1="175" y1="66" x2="210" y2="66" stroke="#475569" stroke-width="1.6" marker-end="url(#arr2)" />
 
-            <rect x="212" y="34" width="205" height="64" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8"/>
-            <text x="314" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400E">2. PREPARE &amp; VOTE</text>
+            <rect x="212" y="34" width="205" height="64" rx="10" fill="#FFFBEB" stroke="#D97706" stroke-width="1.8" />
+            <text x="314" y="58" text-anchor="middle" font-size="11.5" font-weight="800" fill="#92400E">2. PREPARE &amp;
+              VOTE</text>
             <text x="314" y="76" text-anchor="middle" font-size="10" fill="#78350F">Cek Node Online + Lock Stok</text>
             <text x="314" y="90" text-anchor="middle" font-size="9.5" fill="#B45309">(SELECT ... FOR UPDATE)</text>
 
-            <line x1="417" y1="52" x2="482" y2="30" stroke="#059669" stroke-width="1.8" marker-end="url(#arr2)"/>
-            <line x1="417" y1="80" x2="482" y2="102" stroke="#D61F26" stroke-width="1.8" marker-end="url(#arr2)"/>
+            <line x1="417" y1="52" x2="482" y2="30" stroke="#059669" stroke-width="1.8" marker-end="url(#arr2)" />
+            <line x1="417" y1="80" x2="482" y2="102" stroke="#D61F26" stroke-width="1.8" marker-end="url(#arr2)" />
 
-            <rect x="485" y="6" width="322" height="50" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8"/>
-            <text x="646" y="27" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">3A. GLOBAL_COMMIT (VOTE 2/2)</text>
-            <text x="646" y="44" text-anchor="middle" font-size="10" fill="#047857">Stok Asal (−qty) &amp; Tujuan (+qty) · Status COMMITTED</text>
+            <rect x="485" y="6" width="322" height="50" rx="10" fill="#ECFDF5" stroke="#059669" stroke-width="1.8" />
+            <text x="646" y="27" text-anchor="middle" font-size="11.5" font-weight="800" fill="#065F46">3A.
+              GLOBAL_COMMIT (VOTE 2/2)</text>
+            <text x="646" y="44" text-anchor="middle" font-size="10" fill="#047857">Stok Asal (−qty) &amp; Tujuan (+qty)
+              · Status COMMITTED</text>
 
-            <rect x="485" y="76" width="322" height="50" rx="10" fill="#FFF5F5" stroke="#D61F26" stroke-width="1.8"/>
-            <text x="646" y="97" text-anchor="middle" font-size="11.5" font-weight="800" fill="#991B1B">3B. GLOBAL_ABORT (Offline / Stok Kurang / Timeout)</text>
-            <text x="646" y="114" text-anchor="middle" font-size="10" fill="#B91C1C">Rollback Penuh · Stok Tidak Berubah · Status ABORTED</text>
+            <rect x="485" y="76" width="322" height="50" rx="10" fill="#FFF5F5" stroke="#D61F26" stroke-width="1.8" />
+            <text x="646" y="97" text-anchor="middle" font-size="11.5" font-weight="800" fill="#991B1B">3B. GLOBAL_ABORT
+              (Offline / Stok Kurang / Timeout)</text>
+            <text x="646" y="114" text-anchor="middle" font-size="10" fill="#B91C1C">Rollback Penuh · Stok Tidak Berubah
+              · Status ABORTED</text>
           </svg>
         </div>
       </section>
@@ -738,12 +1669,21 @@ cd ../backend && npm install && npm start</code></pre>
           </div>
           <span class="route-pill">/manajer · HQ</span>
         </div>
-        <p>Dashboard eksekutif terpusat untuk pemantauan kesehatan infrastruktur 5 node, kinerja penjualan koperasi, forensik audit, dan pelaporan RAT:</p>
+        <p>Dashboard eksekutif terpusat untuk pemantauan kesehatan infrastruktur 5 node, kinerja penjualan koperasi,
+          forensik audit, dan pelaporan RAT:</p>
         <ul>
-          <li><strong>KPI Eksekutif:</strong> Ringkasan omzet bersih total se-DIY, jumlah transaksi valid, rata-rata keranjang belanja, dan status antrean sinkronisasi/outbox.</li>
-          <li><strong>Pantau Kesehatan Server (5-Node Cluster Health Check):</strong> Menampilkan status <code>ONLINE/OFFLINE</code>, port MySQL (<code>:3311–:3315</code>), dan latensi nyata (<code>ms</code>) tiap node, dilengkapi tombol simulasi putus/sambung node.</li>
-          <li><strong>Grafik Tren Per Jam &amp; Komposisi Penjualan:</strong> Menampilkan jam sibuk transaksi harian serta perbandingan kontribusi produk <strong>UMKM Desa vs Ritel Pabrikan</strong>.</li>
-          <li><strong>Riwayat Jejak Audit &amp; Ekspor RAT:</strong> Telusuri <em>Distributed Audit Trail Log</em> seluruh aktivitas 4 portal (dengan filter tipe), lalu unduh <strong>Ekspor CSV</strong> atau cetak <strong>Laporan Resmi HTML (RAT)</strong>.</li>
+          <li><strong>KPI Eksekutif:</strong> Ringkasan omzet bersih total se-DIY, jumlah transaksi valid, rata-rata
+            keranjang belanja, dan status antrean sinkronisasi/outbox.</li>
+          <li><strong>Pantau Kesehatan Server (5-Node Cluster Health Check):</strong> Menampilkan status
+            <code>ONLINE/OFFLINE</code>, port MySQL (<code>:3311–:3315</code>), dan latensi nyata (<code>ms</code>) tiap
+            node, dilengkapi tombol simulasi putus/sambung node.
+          </li>
+          <li><strong>Grafik Tren Per Jam &amp; Komposisi Penjualan:</strong> Menampilkan jam sibuk transaksi harian
+            serta perbandingan kontribusi produk <strong>UMKM Desa vs Ritel Pabrikan</strong>.</li>
+          <li><strong>Riwayat Jejak Audit &amp; Ekspor RAT:</strong> Telusuri <em>Distributed Audit Trail Log</em>
+            seluruh aktivitas 4 portal (dengan filter tipe), lalu unduh <strong>Ekspor CSV</strong> atau cetak
+            <strong>Laporan Resmi HTML (RAT)</strong>.
+          </li>
         </ul>
       </section>
 
@@ -757,15 +1697,58 @@ cd ../backend && npm install && npm start</code></pre>
         </div>
         <div class="table-wrap">
           <table class="tabular-nums">
-            <thead><tr><th>No</th><th>Portal &amp; Akun</th><th>Aksi Demo</th><th>Hasil Terverifikasi di Sistem</th></tr></thead>
+            <thead>
+              <tr>
+                <th>No</th>
+                <th>Portal &amp; Akun</th>
+                <th>Aksi Demo</th>
+                <th>Hasil Terverifikasi di Sistem</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr><td><strong>1</strong></td><td>Admin (<code>rian.pusat</code>)</td><td>Input <strong>Inbound PO</strong> (datang 100, rusak 2).</td><td>Stok <code>NODE-1</code> bertambah <code>+98</code> &amp; tercatat di Audit Log.</td></tr>
-              <tr><td><strong>2</strong></td><td>Admin (<code>rian.pusat</code>)</td><td>Jalankan <strong>Broadcast Update Harga</strong>.</td><td>Harga baru langsung berlaku di katalog POS Kasir.</td></tr>
-              <tr><td><strong>3</strong></td><td>Supervisor (<code>hendro.spv</code>)</td><td>Cek Stok 5 Wilayah → <strong>Minta Mutasi</strong> <code>NODE-1 → NODE-2</code>.</td><td>Muncul di antrean Mutasi 2PC Admin Gudang.</td></tr>
-              <tr><td><strong>4</strong></td><td>Admin (<code>rian.pusat</code>)</td><td>Eksekusi <strong>Mutasi Stok 2PC</strong> (uji normal &amp; simulasi timeout).</td><td><code>COMMIT</code> memindahkan stok antar DB; <code>ABORT</code> rollback aman.</td></tr>
-              <tr><td><strong>5</strong></td><td>Kasir (<code>budi.sleman</code>)</td><td>Checkout Tunai (<kbd>F9</kbd>) + <code>MBR-0091</code> (<kbd>F2</kbd>), lalu uji <strong>Offline → Auto-Sync</strong>.</td><td>Stok <code>NODE-2</code> terpotong &amp; antrean tersinkron idempoten.</td></tr>
-              <tr><td><strong>6</strong></td><td>Kasir → Supervisor</td><td>Ajukan <strong>Void</strong> → Supervisor setujui PIN <code>123456</code>.</td><td>Struk <code>VOIDED</code>, stok kembali, rekap <strong>EOD</strong> terbarui.</td></tr>
-              <tr><td><strong>7</strong></td><td>Manajer (<code>joko.manajer</code>)</td><td>Periksa KPI, grafik, Audit Trail → <strong>Ekspor CSV / HTML</strong>.</td><td>Seluruh rangkaian langkah 1–6 terekam lengkap &amp; siap cetak.</td></tr>
+              <tr>
+                <td><strong>1</strong></td>
+                <td>Admin (<code>rian.pusat</code>)</td>
+                <td>Input <strong>Inbound PO</strong> (datang 100, rusak 2).</td>
+                <td>Stok <code>NODE-1</code> bertambah <code>+98</code> &amp; tercatat di Audit Log.</td>
+              </tr>
+              <tr>
+                <td><strong>2</strong></td>
+                <td>Admin (<code>rian.pusat</code>)</td>
+                <td>Jalankan <strong>Broadcast Update Harga</strong>.</td>
+                <td>Harga baru langsung berlaku di katalog POS Kasir.</td>
+              </tr>
+              <tr>
+                <td><strong>3</strong></td>
+                <td>Supervisor (<code>hendro.spv</code>)</td>
+                <td>Cek Stok 5 Wilayah → <strong>Minta Mutasi</strong> <code>NODE-1 → NODE-2</code>.</td>
+                <td>Muncul di antrean Mutasi 2PC Admin Gudang.</td>
+              </tr>
+              <tr>
+                <td><strong>4</strong></td>
+                <td>Admin (<code>rian.pusat</code>)</td>
+                <td>Eksekusi <strong>Mutasi Stok 2PC</strong> (uji normal &amp; simulasi timeout).</td>
+                <td><code>COMMIT</code> memindahkan stok antar DB; <code>ABORT</code> rollback aman.</td>
+              </tr>
+              <tr>
+                <td><strong>5</strong></td>
+                <td>Kasir (<code>budi.sleman</code>)</td>
+                <td>Checkout Tunai (<kbd>F9</kbd>) + <code>MBR-0091</code> (<kbd>F2</kbd>), lalu uji <strong>Offline →
+                    Auto-Sync</strong>.</td>
+                <td>Stok <code>NODE-2</code> terpotong &amp; antrean tersinkron idempoten.</td>
+              </tr>
+              <tr>
+                <td><strong>6</strong></td>
+                <td>Kasir → Supervisor</td>
+                <td>Ajukan <strong>Void</strong> → Supervisor setujui PIN <code>123456</code>.</td>
+                <td>Struk <code>VOIDED</code>, stok kembali, rekap <strong>EOD</strong> terbarui.</td>
+              </tr>
+              <tr>
+                <td><strong>7</strong></td>
+                <td>Manajer (<code>joko.manajer</code>)</td>
+                <td>Periksa KPI, grafik, Audit Trail → <strong>Ekspor CSV / HTML</strong>.</td>
+                <td>Seluruh rangkaian langkah 1–6 terekam lengkap &amp; siap cetak.</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -781,20 +1764,51 @@ cd ../backend && npm install && npm start</code></pre>
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Kendala</th><th>Penyebab Umum</th><th>Solusi</th></tr></thead>
+            <thead>
+              <tr>
+                <th>Kendala</th>
+                <th>Penyebab Umum</th>
+                <th>Solusi</th>
+              </tr>
+            </thead>
             <tbody>
-              <tr><td>Login gagal / API error</td><td>Server backend atau MySQL belum aktif</td><td>Pastikan 5 container MySQL berjalan &amp; jalankan <code>npm start</code> di folder <code>backend</code>.</td></tr>
-              <tr><td><code>Access denied for user 'root'</code></td><td><code>DB_PASSWORD</code> di <code>backend/.env</code> tidak cocok</td><td>Sesuaikan <code>DB_PASSWORD=kopdes</code> (untuk Docker) di <code>backend/.env</code>.</td></tr>
-              <tr><td><code>Unknown database 'kopdes_node1'</code></td><td>Skema 5 node belum diinisialisasi</td><td>Jalankan <code>npm run db:init-5node</code> di folder <code>backend</code>.</td></tr>
-              <tr><td>Mutasi 2PC selalu <code>ABORTED</code></td><td>Node asal/tujuan <code>OFFLINE</code> atau stok kurang</td><td>Aktifkan node di portal Manajer &amp; pastikan stok cukup di Matriks 5 Wilayah.</td></tr>
-              <tr><td>Data di tab lain belum terbarui</td><td>UI tidak menggunakan push WebSocket antar tab</td><td>Tekan <kbd>F5</kbd> atau pindah menu sidebar untuk memuat data terbaru.</td></tr>
+              <tr>
+                <td>Login gagal / API error</td>
+                <td>Server backend atau MySQL belum aktif</td>
+                <td>Pastikan 5 container MySQL berjalan &amp; jalankan <code>npm start</code> di folder
+                  <code>backend</code>.
+                </td>
+              </tr>
+              <tr>
+                <td><code>Access denied for user 'root'</code></td>
+                <td><code>DB_PASSWORD</code> di <code>backend/.env</code> tidak cocok</td>
+                <td>Sesuaikan <code>DB_PASSWORD=kopdes</code> (untuk Docker) di <code>backend/.env</code>.</td>
+              </tr>
+              <tr>
+                <td><code>Unknown database 'kopdes_node1'</code></td>
+                <td>Skema 5 node belum diinisialisasi</td>
+                <td>Jalankan <code>npm run db:init-5node</code> di folder <code>backend</code>.</td>
+              </tr>
+              <tr>
+                <td>Mutasi 2PC selalu <code>ABORTED</code></td>
+                <td>Node asal/tujuan <code>OFFLINE</code> atau stok kurang</td>
+                <td>Aktifkan node di portal Manajer &amp; pastikan stok cukup di Matriks 5 Wilayah.</td>
+              </tr>
+              <tr>
+                <td>Data di tab lain belum terbarui</td>
+                <td>UI tidak menggunakan push WebSocket antar tab</td>
+                <td>Tekan <kbd>F5</kbd> atau pindah menu sidebar untuk memuat data terbaru.</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
         <div class="callout">
           <span class="callout-icon">i</span>
-          <div><strong>Tips Cetak ke PDF / Laporan Buku:</strong> Klik tombol <strong>Cetak / Simpan PDF</strong> di sisi kiri bawah (atau tekan <kbd>Ctrl</kbd> + <kbd>P</kbd>) lalu pilih <em>Save as PDF</em> dengan opsi <strong>Background graphics</strong> aktif agar identitas warna Merah Putih Kopdes tampil maksimal.</div>
+          <div><strong>Tips Cetak ke PDF / Laporan Buku:</strong> Klik tombol <strong>Cetak / Simpan PDF</strong> di
+            sisi kiri bawah (atau tekan <kbd>Ctrl</kbd> + <kbd>P</kbd>) lalu pilih <em>Save as PDF</em> dengan opsi
+            <strong>Background graphics</strong> aktif agar identitas warna Merah Putih Kopdes tampil maksimal.
+          </div>
         </div>
       </section>
 
@@ -875,4 +1889,5 @@ cd ../backend && npm install && npm start</code></pre>
     })();
   </script>
 </body>
+
 </html>
